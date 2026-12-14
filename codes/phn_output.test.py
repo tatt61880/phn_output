@@ -307,6 +307,17 @@ class testInkscapeEllipse(unittest.TestCase):#{{{
         self.assertTrue(isinstance(p, phn_output.Polygon))
 #}}}
 class testEllipse(unittest.TestCase): #{{{
+    def test_non_orthogonal_transform(self):
+        for shape in (Circle(), Ellipse(rx=1, ry=1), PathCircleRadius1m()):
+            shape['transform'] = 'matrix(2,1,1,2,0,0)'
+            self.assertIsInstance(shape.parse(), phn_output.Polygon)
+
+    def test_ellipse_scaled_to_circle(self):
+        shape = Ellipse(rx=2, ry=1, cx=1, cy=2, transform='scale(1,2)').parse()
+        self.assertIsInstance(shape, phn_output.Circle)
+        self.assertEqual(shape['pos'], (1, 4))
+        self.assertEqual(shape['radius'], 2)
+
     def test_ellipse(self):
         p = Ellipse(rx=2, ry=1).parse()
         self.assertTrue(isinstance(p, phn_output._PhunGeometry))

@@ -59,6 +59,12 @@ def warning(description): #{{{
 # Classes
 # ========================================
 class Matrix(tuple): #{{{
+    def preserves_circles(self):
+        a, b, c, d = self[:4]
+        x, y = hypot(a, b), hypot(c, d)
+        return (x > 0 and isclose(x, y, rel_tol=1e-12)
+                and abs(a*c + b*d) <= 1e-12*x*y)
+
     def combine(self, other):
         if isinstance(other, self.__class__):
             return Matrix([
@@ -1564,19 +1570,13 @@ def parse_path(elem, matrix, style): #{{{
 
         start = elem.get(SODIPODI + 'start')
         end = elem.get(SODIPODI + 'end')
-        if(    rx == ry 
-           and not start
-           and not end
-           and abs(matrix[0]) == abs(matrix[3])
-           and abs(matrix[1]) == abs(matrix[2])
-           ):
-            # This element is perfect circle
-            cx = elem.get(SODIPODI + 'cx', 0)
-            cy = elem.get(SODIPODI + 'cy', 0)
-            elem.set('cx', cx)
-            elem.set('cy', cy)
-            elem.set('r', rx)
-            return [parse_circle(elem, matrix, style)]
+        if rx is not None and rx == ry and not start and not end:
+            circle = Element(XMLNS + 'circle', {
+                'cx': elem.get(SODIPODI + 'cx', 0),
+                'cy': elem.get(SODIPODI + 'cy', 0),
+                'r': rx,
+            })
+            return [parse_circle(circle, matrix, style)]
     #}}}2
 
     d__ = SVG_Path(elem.get('d', ''))
@@ -1742,31 +1742,29 @@ def parse_ellipse(elem, matrix, style):#{{{
     rx = float(elem.get('rx'))
     ry = float(elem.get('ry'))
 
-    if(    rx == ry
-       and abs(matrix[0]) == abs(matrix[3])
-       and abs(matrix[1]) == abs(matrix[2])
-       ):
-        elem.set('r', rx)
-        return parse_circle(elem, matrix, style)
+    # Transform a unit circle by the ellipse's radii before classifying it.
+    transform = matrix.combine(Matrix((rx, 0, 0, ry, cx, cy)))
+    if transform.preserves_circles():
+        return parse_circle(Element(XMLNS + 'circle', {'r': '1'}), transform, style)
+
+    return ellipse_polygon(cx, cy, rx, ry, matrix, style)
+
+
+def ellipse_polygon(cx, cy, rx, ry, matrix, style):
     d  = "m %lf,%lf" % (cx,cy-ry);
     d += "a %lf,%lf 0, 0,1 %lf,%lf"  % (rx,ry,  rx, ry);
     d += "a %lf,%lf 0, 0,1 %lf,%lf"  % (rx,ry, -rx, ry);
     d += "a %lf,%lf 0, 0,1 %lf,%lf"  % (rx,ry, -rx,-ry);
     d += "a %lf,%lf 0, 0,1 %lf,%lf"  % (rx,ry,  rx,-ry);
-    elem.set('d', d)
-    return parse_path(elem, matrix, style)[0]
+    return parse_path(Element(XMLNS + 'path', {'d': d}), matrix, style)[0]
 #}}}
 def parse_circle(elem, matrix, style): #{{{
     cx = float(elem.get('cx', 0))
     cy = float(elem.get('cy', 0))
-    r  = float(elem.get('r'))
+    r = float(elem.get('r'))
 
-    if (    abs(matrix[0]) != abs(matrix[3]) 
-         or abs(matrix[1]) != abs(matrix[2])):
-        # Transform(matrix) comverts circle into ellipse
-        elem.set('rx', r)
-        elem.set('ry', r)
-        return parse_ellipse(elem, matrix, style)
+    if not matrix.preserves_circles():
+        return ellipse_polygon(cx, cy, r, r, matrix, style)
 
     pos = Vector([cx, cy]).en_matrix(matrix)
     radius = r * abs(sqrt(matrix[0]**2 + matrix[1]**2))
