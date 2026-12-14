@@ -44,15 +44,15 @@ ORIGINAL_SVG_DATA_OUTPUT = True
 MINIMUM_MODE = True
 
 def warning(description): #{{{
-    c = inspect.currentframe(1)
-    if c is None:
-        sys.stderr.write("\n## Warning\n")
-        return
-    line_no = c.f_lineno
-    #filename = c.f_code.co_filename
-
-    sys.stderr.write("\n## Warning - %s, line %s, in %s\n%s\n" % (
-        __name__, str(line_no), c.f_code.co_name, description) )
+    frame = inspect.currentframe()
+    try:
+        caller = frame.f_back if frame is not None else None
+        where = ''
+        if caller is not None:
+            where = ' - %s, line %d, in %s' % (__name__, caller.f_lineno, caller.f_code.co_name)
+        sys.stderr.write("\n## Warning%s\n%s\n" % (where, description))
+    finally:
+        del frame
 #}}}
 
 # ========================================
@@ -651,7 +651,7 @@ patterns = [
     (_D_TOKEN.NUMBER_REGEX, re.compile(r'[+-]?(\d*\.\d+|\d+\.|\d+)([eE][+-]?\d+)?')),
     (_D_TOKEN.COMMAND_REGEX, re.compile(r'[MmZzLlHhVvCcSsQqTtAa]')),
 ]
-whitespace = re.compile('\s+')
+whitespace = re.compile(r'\s+')
 #}}}
 class SVG_Path(list): #{{{
     ###################################################
