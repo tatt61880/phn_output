@@ -622,7 +622,8 @@ class SVG_Style(dict):#{{{
         if isinstance(arg, dict):
             attributes.update(arg)
         elif isinstance(arg, Element):
-            for attribute in ('fill', 'fill-opacity', 'stroke', 'stroke-opacity', 'opacity'):
+            for attribute in ('fill', 'fill-opacity', 'fill-rule', 'stroke', 'stroke-opacity',
+                              'opacity', 'filter', 'marker-start', 'marker-mid', 'marker-end'):
                 if arg.get(attribute):
                     attributes.update({attribute:arg.get(attribute)})
             style = arg.get('style')
@@ -632,7 +633,7 @@ class SVG_Style(dict):#{{{
                 for property_ in style.split(';'):
                     if not property_: continue
                     try:
-                        property_name, value = property_.split(':')
+                        property_name, value = property_.split(':', 1)
                     except ValueError: # style="a" etc. (invalid style)
                         warning("ValueError for style <%s>." % style)
                         styles = {}

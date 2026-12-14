@@ -466,6 +466,16 @@ class testGroup(unittest.TestCase):#{{{
 #}}}
 # ============================================
 class testStyle(unittest.TestCase): #{{{
+    def test_marker_attributes(self):
+        for name, kind in [('marker-start', phn_output.Thruster), ('marker-end', phn_output.LaserPen)]:
+            by_attr = Line(x2=2, **{name: 'url(#head)'}).parse()
+            by_style = Line(x2=2, style=name + ':url(#head)').parse()
+            self.assertIsInstance(by_attr, kind)
+            self.assertEqual(by_attr, by_style)
+        line = Line(x2=2, style='marker-start:none;marker-end:url(#end)', **{'marker-start': 'url(#head)'})
+        self.assertIsInstance(line.parse(), phn_output.LaserPen)
+        self.assertIsInstance(Circle(filter="url(#blur)").parse(), phn_output.Pen)
+
     def test_style_fill_red(self):
         p = Rect(style='fill:#FF0000').parse()
         self.assertEqual(p["color"], phn_output.Color([1, 0, 0, 1]))
