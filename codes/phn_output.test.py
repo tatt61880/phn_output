@@ -308,6 +308,14 @@ class testEllipse(unittest.TestCase): #{{{
 #}}}
 # ============================================
 class testSpringGeom0Geom1(unittest.TestCase): #{{{1
+    def test_disconnected_line_before_spring(self):
+        objects = parse_elements([Rect(x=-1, y=-1, width=2, height=2),
+                                  Rect(x=9, y=-1, width=2, height=2),
+                                  Line(x1=20, x2=21), Line(x1=0, x2=10),
+                                  Line(x1=20, x2=21), Line(x1=21, x2=22)])
+        self.assertEqual(len(objects), 3)
+        self.assertEqual((objects[2]['geom0'], objects[2]['geom1']), (1, 2))
+
     """
     For testing attachment issue.
     Thanks nishina2525 for reporting this issue!

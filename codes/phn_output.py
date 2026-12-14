@@ -1929,10 +1929,9 @@ def parse_svg(phun_objects, element, #{{{
     for (i, o) in enumerate(phun_objects):
         if isinstance(o, _PhunGeometry):
             o['geomID'] = i+1
-    for (i, o) in enumerate(phun_objects):
-        if isinstance(o, _PhunAttachment):
-            if not o.try_attatch(phun_objects):
-                del phun_objects[i]
+    # Keep the ordering stable until every attachment has located its geometry.
+    phun_objects[:] = [o for o in phun_objects
+                       if not isinstance(o, _PhunAttachment) or o.try_attatch(phun_objects)]
 #}}}
 # ========================================
 if __name__ == '__main__': #{{{
