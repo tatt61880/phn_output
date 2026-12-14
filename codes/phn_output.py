@@ -11,7 +11,6 @@ Last Modified: 2020/05/12 03:32:16.
 
 #TODO Solve intersection of compound path
 #TODO fill-rule:nonzero and self-intersection -> warning
-#TODO use element support
 #TODO Scene.Camera support
 #TODO Texture support
 
@@ -629,7 +628,8 @@ class SVG_Style(dict):#{{{
             attributes.update(arg)
         elif isinstance(arg, Element):
             for attribute in ('fill', 'fill-opacity', 'fill-rule', 'stroke', 'stroke-opacity',
-                              'opacity', 'filter', 'marker-start', 'marker-mid', 'marker-end'):
+                              'opacity', 'filter', 'marker-start', 'marker-mid', 'marker-end',
+                              'display', 'visibility'):
                 if arg.get(attribute):
                     attributes.update({attribute:arg.get(attribute)})
             style = arg.get('style')
@@ -1875,41 +1875,44 @@ def parse_polyline(elem, matrix, style): #{{{
 #}}}
 
 # ========================================
-def _parse_svg(phun_objects, element, inherited_matrix, inherited_style): #{{{
-    for elem in list(element):
-        current_style = SVG_Style(elem).inherit(inherited_style)
-        current_matrix = inherited_matrix.combine(Transforms(elem.get('transform')).to_matrix())
+SHAPES = {
+    XMLNS + 'rect': parse_rect,
+    XMLNS + 'circle': parse_circle,
+    XMLNS + 'ellipse': parse_ellipse,
+    XMLNS + 'polyline': parse_polyline,
+    XMLNS + 'line': parse_line,
+    XMLNS + 'polygon': parse_polygon,
+}
 
-        if   elem.tag == (XMLNS+'g'):
-            _parse_svg(phun_objects, elem, current_matrix, current_style)
-        elif elem.tag == (XMLNS+'defs'):
-            _parse_svg(phun_objects, elem, current_matrix, current_style)
-        elif elem.tag == (XMLNS+'clipPath'):
-            warning(phun_objects)
-            _parse_svg(phun_objects, elem, current_matrix, current_style)
-        elif elem.tag == (XMLNS+'use'):
-            e_ = elem.getAttributeNode("xlink:href") #FIXME
-            warning(e_.childNodes) #FIXME
 
-        elif elem.tag == (XMLNS+'path'):
-            # NOTE: parse_path() returns list of objects,
-            #        so, use 'extend' instead of 'append'.
-            phun_objects.extend(parse_path(elem, current_matrix, current_style))
-        elif elem.tag == (XMLNS+'rect'):
-            phun_objects.append(parse_rect(elem, current_matrix, current_style))
-        elif elem.tag == (XMLNS+'circle'):
-            phun_objects.append(parse_circle(elem, current_matrix, current_style))
-        elif elem.tag == (XMLNS+'ellipse'):
-            phun_objects.append(parse_ellipse(elem, current_matrix, current_style))
-        elif elem.tag == (XMLNS+'text'):
-            pass #TODO deal text element
-            #phun_objects.append(parse_text(elem, current_matrix, current_style))
-        elif elem.tag == (XMLNS+'polyline'):
-            phun_objects.append(parse_polyline(elem, current_matrix, current_style))
-        elif elem.tag == (XMLNS+'line'):
-            phun_objects.append(parse_line(elem, current_matrix, current_style))
-        elif elem.tag == (XMLNS+'polygon'):
-            phun_objects.append(parse_polygon(elem, current_matrix, current_style))
+def _parse_svg(objects, elem, matrix, style, ids, references=()):
+    style = SVG_Style(elem).inherit(style)
+    if style.get('display') == 'none':
+        return
+    matrix = matrix.combine(Transforms(elem.get('transform')).to_matrix())
+
+    # Definitions, clipping paths and markers do not draw their children directly.
+    if elem.tag in (XMLNS + 'svg', XMLNS + 'g', XMLNS + 'a'):
+        for child in elem:
+            _parse_svg(objects, child, matrix, style, ids, references)
+    elif elem.tag == XMLNS + 'use':
+        href = elem.get('href', elem.get('{http://www.w3.org/1999/xlink}href', ''))
+        target = ids.get(href[1:]) if href.startswith('#') else None
+        if (target is None or href in references
+                or target.tag not in SHAPES and target.tag not in
+                (XMLNS + 'g', XMLNS + 'path', XMLNS + 'use')):
+            warning('Missing, circular or unsupported use reference: %s' % href)
+            return
+        offset = Matrix((1, 0, 0, 1, float(elem.get('x', 0)), float(elem.get('y', 0))))
+        _parse_svg(objects, target, matrix.combine(offset), style, ids, references + (href,))
+    elif style.get('visibility') not in ('hidden', 'collapse'):
+        # The shape parsers can set temporary attributes. Keep clone sources untouched.
+        shape = Element(elem.tag, elem.attrib)
+        if elem.tag == XMLNS + 'path':
+            objects.extend(parse_path(shape, matrix, style))
+        elif elem.tag in SHAPES:
+            objects.append(SHAPES[elem.tag](shape, matrix, style))
+
 
 def parse_svg(phun_objects, element, #{{{
               matrix=Matrix([1,0,0,1,0,0]),
@@ -1918,7 +1921,8 @@ def parse_svg(phun_objects, element, #{{{
                                'stroke'        :'none',
                                'stroke-opacity':'1',
                                'opacity'       :'1'      })):
-    _parse_svg(phun_objects, element, matrix, style)
+    ids = {child.get('id'): child for child in element.iter() if child.get('id')}
+    _parse_svg(phun_objects, element, matrix, style, ids)
     for (i, o) in enumerate(phun_objects):
         if isinstance(o, _PhunGeometry):
             o['geomID'] = i+1

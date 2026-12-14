@@ -459,6 +459,35 @@ class testSpringGeom0Geom1(unittest.TestCase): #{{{1
 #}}}1
 
 class testGroup(unittest.TestCase):#{{{
+    def test_defs_and_hidden_branches(self):
+        group = fromstring('<svg xmlns="http://www.w3.org/2000/svg">'
+                           '<defs><circle r="5"/></defs><clipPath><circle r="5"/></clipPath>'
+                           '<g style="display:none"><circle r="1"/></g>'
+                           '<g visibility="hidden"><circle r="1"/><rect width="1" height="1" visibility="visible"/></g>'
+                           '</svg>')
+        objects = []
+        phn_output.parse_svg(objects, group)
+        self.assertEqual([type(o) for o in objects], [phn_output.Box])
+
+    def test_use(self):
+        group = fromstring('<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">'
+                           '<defs><g id="item" transform="translate(1,0)"><circle r="2"/></g></defs>'
+                           '<use href="#item" x="4" y="2" transform="scale(2)" fill="red"/>'
+                           '<use xlink:href="#item" fill="blue"/></svg>')
+        objects = []
+        phn_output.parse_svg(objects, group)
+        self.assertEqual([o['pos'] for o in objects], [(10, 4), (1, 0)])
+        self.assertEqual([o['color'] for o in objects], [(1, 0, 0, 1), (0, 0, 1, 1)])
+
+    def test_bad_references(self):
+        group = fromstring('<svg xmlns="http://www.w3.org/2000/svg">'
+                           '<use id="a" href="#b"/><use id="b" href="#a"/>'
+                           '<use href="other.svg#c"/><use href="#missing"/><circle r="1"/></svg>')
+        objects = []
+        phn_output.parse_svg(objects, group)
+        self.assertEqual(len(objects), 1)
+        self.assertIsInstance(objects[0], phn_output.Circle)
+
     def test_group_rotates(self):
         elements = ({"transform":"rotate(30)"}, 
                         Rect(**{"transform":"rotate(60)"}))
