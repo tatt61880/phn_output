@@ -458,6 +458,49 @@ class testSpringGeom0Geom1(unittest.TestCase): #{{{1
 
 #}}}1
 
+class testViewport(unittest.TestCase):
+    def convert(self, dimensions, content):
+        doc = fromstring('<svg xmlns="http://www.w3.org/2000/svg" ' + dimensions + '>' + content + '</svg>')
+        objects = []
+        phn_output.parse_svg(objects, doc, matrix=None)
+        return objects
+
+    def test_inch(self):
+        for size, width in [('1in', 1), ('25.4mm', 25.4), ('2.54cm', 2.54), ('96px', 96), ('72pt', 72)]:
+            with self.subTest(size=size):
+                dims = 'width="{0}" height="{0}" viewBox="1 2 {1} {1}"'.format(size, width)
+                obj, = self.convert(dims, '<rect x="1" y="2" width="{0}" height="{0}"/>'.format(width))
+                self.assertAlmostEqual(obj['size'][0], 1)
+                self.assertAlmostEqual(obj['pos'][0], 0.5)
+                self.assertAlmostEqual(obj['pos'][1], -0.5)
+
+    def test_legacy(self):
+        dims = 'xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" inkscape:version="0.48.0 r9654"'
+        obj, = self.convert(dims, '<rect width="900" height="450"/>')
+        self.assertEqual(obj['size'], (10, 5))
+
+    def test_absolute_units_and_percentages(self):
+        box, circle = self.convert('width="1in" height="1in"',
+                                   '<rect width="25.4mm" height="3pc"/><circle cx="50%" cy="50%" r="6pt"/>')
+        self.assertAlmostEqual(box['size'][0], 1)
+        self.assertEqual(box['size'][1], 0.5)
+        self.assertEqual(circle['pos'], (0.5, -0.5))
+        self.assertAlmostEqual(circle['radius'], 1/12)
+
+    def test_aspect_ratio(self):
+        dims = 'width="2in" height="1in" viewBox="0 0 96 96"'
+        shape = '<rect width="96" height="1in"/>'
+        obj, = self.convert(dims, shape)
+        self.assertEqual(obj['pos'], (1, -0.5))
+        self.assertEqual(obj['size'], (1, 1))
+        stretched, = self.convert(dims + ' preserveAspectRatio="none"', shape)
+        self.assertEqual(stretched['size'], (2, 1))
+
+    def test_unsupported_length_skips_only_that_shape(self):
+        obj, = self.convert('', '<rect width="4em" height="1"/><circle r="96px"/>')
+        self.assertEqual(obj['radius'], 1)
+
+
 class testGroup(unittest.TestCase):#{{{
     def test_defs_and_hidden_branches(self):
         group = fromstring('<svg xmlns="http://www.w3.org/2000/svg">'
@@ -936,7 +979,7 @@ def suite(): #{{{
         return load(testDebug)
     return unittest.TestSuite(load(case) for case in (
         testPath, testRect, testCircle, testInkscapeEllipse, testEllipse,
-        testSpringGeom0Geom1, testGroup, testStyle, testMatrix, testVector,
+        testSpringGeom0Geom1, testGroup, testViewport, testStyle, testMatrix, testVector,
         testSimple, testCross, testDoubleCross, testTripleCross, testCompoundPaths,
         testComplexCompoundPaths, testIsInclude, testSVG_Path,
     ))

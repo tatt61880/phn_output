@@ -1877,6 +1877,75 @@ def parse_polyline(elem, matrix, style): #{{{
 #}}}
 
 # ========================================
+class SVGViewport:
+    # CSS absolute lengths are resolved in user units before the viewBox transform.
+    units = {'in': 1, 'cm': 2.54, 'mm': 25.4, 'q': 101.6, 'pt': 72, 'pc': 6}
+    length_pattern = re.compile(r'([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)\s*([A-Za-z%]*)')
+
+    def __init__(self, root):
+        # Inkscape up to 0.91 used 90 px/in, including the bundled example.svg.
+        version = root.get('{http://www.inkscape.org/namespaces/inkscape}version', '')
+        legacy = re.match(r'^0\.(\d+)', version)
+        self.dpi = 90 if legacy and int(legacy.group(1)) < 92 else 96
+        self.width = self.height = None
+        sx = sy = 1
+        tx = ty = 0
+        width, height = self.dimension(root.get('width')), self.dimension(root.get('height'))
+        if root.get('viewBox'):
+            x, y, w, h = map(float, re.split(r'[\s,]+', root.get('viewBox').strip()))
+            if w <= 0 or h <= 0:
+                raise ValueError('Invalid viewBox dimensions')
+            width = width or (height * w/h if height else w)
+            height = height or width * h/w
+            sx, sy = width/w, height/h
+            ratio = root.get('preserveAspectRatio', '').split()
+            align = ratio[0] if ratio else 'xMidYMid'
+            if align != 'none':
+                sx = sy = max(sx, sy) if 'slice' in ratio else min(sx, sy)
+                tx = (width - w*sx) * (0.5 if 'xMid' in align else 1 if 'xMax' in align else 0)
+                ty = (height - h*sy) * (0.5 if 'YMid' in align else 1 if 'YMax' in align else 0)
+            tx -= x*sx
+            ty -= y*sy
+        self.width = width/sx if width else None
+        self.height = height/sy if height else None
+        # One SVG inch corresponds to one Algodoo metre, with positive Y pointing up.
+        self.matrix = Matrix((sx/self.dpi, 0, 0, -sy/self.dpi, tx/self.dpi, -ty/self.dpi))
+
+    def dimension(self, value):
+        if not value or value == 'auto' or value.strip().endswith('%'):
+            return None
+        length = self.length(value)
+        if length <= 0:
+            raise ValueError('Invalid document dimension: ' + value)
+        return length
+
+    def length(self, value, name=''):
+        match = self.length_pattern.fullmatch(value.strip())
+        if match:
+            n, unit = float(match.group(1)), match.group(2).lower()
+            if unit in ('', 'px'):
+                return n
+            if unit in self.units:
+                return n * self.dpi / self.units[unit]
+            if unit == '%':
+                if name == 'r' and self.width and self.height:
+                    return n * hypot(self.width, self.height) / (100 * sqrt(2))
+                axis = self.width if name in ('x', 'x1', 'x2', 'cx', 'rx', 'width') else self.height
+                if axis:
+                    return n * axis / 100
+        raise ValueError('Unsupported SVG length: ' + value)
+
+    def shape(self, elem):
+        shape = Element(elem.tag, elem.attrib)
+        for name in ('x', 'y', 'width', 'height', 'x1', 'x2', 'y1', 'y2', 'cx', 'cy', 'r', 'rx', 'ry'):
+            if name in shape.attrib:
+                if name in ('rx', 'ry') and shape.get(name) == 'auto':
+                    del shape.attrib[name]
+                else:
+                    shape.set(name, self.length(shape.get(name), name))
+        return shape
+
+
 SHAPES = {
     XMLNS + 'rect': parse_rect,
     XMLNS + 'circle': parse_circle,
@@ -1887,7 +1956,7 @@ SHAPES = {
 }
 
 
-def _parse_svg(objects, elem, matrix, style, ids, references=()):
+def _parse_svg(objects, elem, matrix, style, ids, viewport, references=()):
     style = SVG_Style(elem).inherit(style)
     if style.get('display') == 'none':
         return
@@ -1896,7 +1965,7 @@ def _parse_svg(objects, elem, matrix, style, ids, references=()):
     # Definitions, clipping paths and markers do not draw their children directly.
     if elem.tag in (XMLNS + 'svg', XMLNS + 'g', XMLNS + 'a'):
         for child in elem:
-            _parse_svg(objects, child, matrix, style, ids, references)
+            _parse_svg(objects, child, matrix, style, ids, viewport, references)
     elif elem.tag == XMLNS + 'use':
         href = elem.get('href', elem.get('{http://www.w3.org/1999/xlink}href', ''))
         target = ids.get(href[1:]) if href.startswith('#') else None
@@ -1905,11 +1974,23 @@ def _parse_svg(objects, elem, matrix, style, ids, references=()):
                 (XMLNS + 'g', XMLNS + 'path', XMLNS + 'use')):
             warning('Missing, circular or unsupported use reference: %s' % href)
             return
-        offset = Matrix((1, 0, 0, 1, float(elem.get('x', 0)), float(elem.get('y', 0))))
-        _parse_svg(objects, target, matrix.combine(offset), style, ids, references + (href,))
+        try:
+            dx = viewport.length(elem.get('x', '0'), 'x')
+            dy = viewport.length(elem.get('y', '0'), 'y')
+        except ValueError as error:
+            warning(error)
+            return
+        offset = Matrix((1, 0, 0, 1, dx, dy))
+        _parse_svg(objects, target, matrix.combine(offset), style, ids, viewport, references + (href,))
     elif style.get('visibility') not in ('hidden', 'collapse'):
         # The shape parsers can set temporary attributes. Keep clone sources untouched.
-        shape = Element(elem.tag, elem.attrib)
+        if elem.tag not in SHAPES and elem.tag != XMLNS + 'path':
+            return
+        try:
+            shape = viewport.shape(elem)
+        except ValueError as error:
+            warning(error)
+            return
         if elem.tag == XMLNS + 'path':
             objects.extend(parse_path(shape, matrix, style))
         elif elem.tag in SHAPES:
@@ -1924,7 +2005,11 @@ def parse_svg(phun_objects, element, #{{{
                                'stroke-opacity':'1',
                                'opacity'       :'1'      })):
     ids = {child.get('id'): child for child in element.iter() if child.get('id')}
-    _parse_svg(phun_objects, element, matrix, style, ids)
+    viewport = SVGViewport(element)
+    # With the default identity matrix callers get unscaled SVG coordinates.
+    if matrix is None:
+        matrix = viewport.matrix
+    _parse_svg(phun_objects, element, matrix, style, ids, viewport)
     for (i, o) in enumerate(phun_objects):
         if isinstance(o, _PhunGeometry):
             o['geomID'] = i+1
@@ -1935,11 +2020,8 @@ def parse_svg(phun_objects, element, #{{{
 # ========================================
 if __name__ == '__main__': #{{{
     et = ElementTree(file=sys.argv[1])
-    scaleX, scaleY = 1/90.0, -1/90.0 # Inkscape's 1 inch -> Algodoo's 1 meter
-    #scaleX, scaleY = 1,1
-    transform = Transforms("scale(%lf,%lf)" % (scaleX, scaleY))
     phun_objects = []
-    parse_svg(phun_objects, et.getroot(), matrix=transform.to_matrix())
+    parse_svg(phun_objects, et.getroot(), matrix=None)
 
     # Print comverted data
     print ("// Phun scene created by %s v%s" % (sys.argv[0], __version__))
