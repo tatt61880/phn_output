@@ -844,7 +844,7 @@ class SVG_Path(list): #{{{
                 command = last_command
             sequence.append(command)
             for i in range(command_require_num[command]):
-                if tokens[0][0] != _D_TOKEN.NUMBER_REGEX:
+                if not tokens or tokens[0][0] != _D_TOKEN.NUMBER_REGEX:
                     warning("Strange path.")
                     return []
                 sequence.append(float(tokens[0][1]))
@@ -882,8 +882,8 @@ class SVG_Path(list): #{{{
 
     def __init__(self, string_):
         tokens = self._tokenize(string_)
-        if tokens is None:
-            return None
+        if not tokens:
+            return
         list_ = self._tokens_to_list(tokens)
         if list_ == []:
             return None

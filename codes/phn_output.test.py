@@ -795,6 +795,13 @@ class testComplexCompoundPaths(unittest.TestCase): #{{{1
 # ============================================
 
 class testSVG_Path(unittest.TestCase): #{{{1
+    def test_empty_or_incomplete_path(self):
+        for d in ('', '   ', 'M0 0 L', 'M0'):
+            with self.subTest(d=d):
+                objects = parse_elements([Path(d=d), Rect()])
+                self.assertEqual(len(objects), 1)
+                self.assertIsInstance(objects[0], phn_output.Box)
+
     def checkSVG(self, _path, _ans):
         str_path = str(_path)
         str_ans = str(_ans)
