@@ -1794,10 +1794,8 @@ def parse_circle(elem, matrix, style): #{{{
             motor = True
         else:
             motor = False
-        if matrix[0] == matrix[3]:
-            ccw = False
-        else:
-            ccw = True
+        # A reflection reverses the motor, a rotation keeps its direction.
+        ccw = matrix[0] * matrix[3] - matrix[1] * matrix[2] < 0
 
         color = style.getstroke_color()
         attributes = {

@@ -250,6 +250,15 @@ class testRect(unittest.TestCase):#{{{
         self.assertTrue(isinstance(p, phn_output.Box))
 #}}}
 class testCircle(unittest.TestCase): #{{{
+    def test_hinge_direction(self):
+        for transform, ccw in [('rotate(90)', False), ('matrix(0,1,-1,0,0,0)', False),
+                               ('rotate(90) scale(1,-1)', True), ('matrix(0,1,1,0,0,0)', True)]:
+            with self.subTest(transform=transform):
+                motor = Circle(transform=transform, style='marker-start:url(#arrow)')
+                hinge = parse_elements([Rect(x=-1, y=-1, width=2, height=2), motor])[1]
+                self.assertTrue(hinge['motor'])
+                self.assertEqual(hinge['ccw'], ccw)
+
     def test_circle(self):
         p = Circle(r=1).parse()
         self.assertTrue(isinstance(p, phn_output._PhunGeometry))
