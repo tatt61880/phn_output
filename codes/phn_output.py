@@ -1935,9 +1935,7 @@ def parse_svg(phun_objects, element, #{{{
 #}}}
 # ========================================
 if __name__ == '__main__': #{{{
-    f = open(sys.argv[1], 'r')
-    et = ElementTree(file=f)
-    f.close()
+    et = ElementTree(file=sys.argv[1])
     scaleX, scaleY = 1/90.0, -1/90.0 # Inkscape's 1 inch -> Algodoo's 1 meter
     #scaleX, scaleY = 1,1
     transform = Transforms("scale(%lf,%lf)" % (scaleX, scaleY))
@@ -1960,10 +1958,9 @@ if __name__ == '__main__': #{{{
     if ORIGINAL_SVG_DATA_OUTPUT:
         # Print original data
         print ('/** Original SVG data')
-        f = open(sys.argv[1], 'r')
-        for line in f:
-            print (line[:-1])
-        f.close()
+        with open(sys.argv[1], 'r', encoding='utf-8') as source:
+            for line in source:
+                print(line.rstrip('\r\n'))
         print ('*/')
 #}}}
 
