@@ -831,41 +831,19 @@ class testDebug(unittest.TestCase): #{{{1
 
 ##############################################
 def suite(): #{{{
-    suite = unittest.TestSuite()
-
-    DEBUG = options.debug
-    if DEBUG:
-        suite.addTest(unittest.makeSuite(testDebug))
-    else:
-        suite.addTest(unittest.makeSuite(testPath))
-        suite.addTest(unittest.makeSuite(testRect))
-        suite.addTest(unittest.makeSuite(testCircle))
-        suite.addTest(unittest.makeSuite(testInkscapeEllipse))
-        suite.addTest(unittest.makeSuite(testEllipse))
-
-        suite.addTest(unittest.makeSuite(testSpringGeom0Geom1))
-
-        suite.addTest(unittest.makeSuite(testGroup))
-
-        suite.addTest(unittest.makeSuite(testStyle))
-
-        suite.addTest(unittest.makeSuite(testMatrix))
-        suite.addTest(unittest.makeSuite(testVector))
-
-        suite.addTest(unittest.makeSuite(testSimple))
-        suite.addTest(unittest.makeSuite(testCross))
-        suite.addTest(unittest.makeSuite(testDoubleCross))
-        suite.addTest(unittest.makeSuite(testTripleCross))
-        suite.addTest(unittest.makeSuite(testCompoundPaths))
-        suite.addTest(unittest.makeSuite(testComplexCompoundPaths))
-
-        suite.addTest(unittest.makeSuite(testIsInclude))
-
-        suite.addTest(unittest.makeSuite(testSVG_Path))
-    return suite
+    load = unittest.defaultTestLoader.loadTestsFromTestCase
+    if options.debug:
+        return load(testDebug)
+    return unittest.TestSuite(load(case) for case in (
+        testPath, testRect, testCircle, testInkscapeEllipse, testEllipse,
+        testSpringGeom0Geom1, testGroup, testStyle, testMatrix, testVector,
+        testSimple, testCross, testDoubleCross, testTripleCross, testCompoundPaths,
+        testComplexCompoundPaths, testIsInclude, testSVG_Path,
+    ))
 #}}}
 
 if __name__ == '__main__':
-    unittest.TextTestRunner(verbosity=1).run(suite())
+    result = unittest.TextTestRunner(verbosity=1).run(suite())
+    sys.exit(0 if result.wasSuccessful() else 1)
 
 # vim: foldmethod=marker expandtab shiftwidth=4 tabstop=8 softtabstop=4 fileencoding=utf-8 textwidth=99

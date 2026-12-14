@@ -23,7 +23,7 @@ python3.12 -B phn_output.test.py --disable_warnings
 python3.12 phn_output.py example.svg > converted.phn
 ```
 
-Python 3.12で動作を確認しています。Python 3.13ではテストが使用する `unittest.makeSuite` が使えません。
+Python 3.12で動作を確認しています。テストが失敗すると終了コードは1になります。
 変換結果は [example.phn](codes/example.phn) と比較できます。初期設定では元のSVGデータもコメントとして出力されます。
 
 ## 配布ファイルと案内ページの更新
