@@ -150,7 +150,7 @@ class testPath(unittest.TestCase):#{{{
         self.assertTrue(isinstance(p, phn_output.Polygon))
     #}}}2
     def test_path_pos_hollow(self):#{{{2
-        p = Path(d="M0 0 10 0 10 10 0 10zM1 1 6,1 6,6 1 6z").parse()
+        p = Path(d="M0 0 10 0 10 10 0 10zM1 1 6,1 6,6 1 6z", style="fill-rule:evenodd").parse()
         self.assertAlmostEqual(p['pos'], phn_output.Vector([5.5, 5.5]))
     #}}}2
     def test_path_pos_hollow2(self):#{{{2
@@ -752,16 +752,33 @@ def rectangle_vecs(xmin=0, ymin=0, width=None, height=None, xmax=None, ymax=None
     return [[xmin, ymin], [xmax, ymin], [xmax, ymax], [xmin, ymax], [xmin, ymin]]
 
 class testCompoundPaths(unittest.TestCase): #{{{
+    def test_nonzero_and_evenodd(self):
+        outside = rectangle_path(width=10, height=10)
+        inside = rectangle_path(xmin=1, ymin=1, width=8, height=8)
+        reverse = 'M1 1 1 9 9 9 9 1z'
+        self.assertEqual(len(Path(d=outside + inside).parse()['surfaces']), 1)
+        self.assertEqual(len(Path(d=outside + reverse).parse()['surfaces']), 2)
+        self.assertEqual(len(Path(d=inside + outside, **{'fill-rule': 'evenodd'}).parse()['surfaces']), 2)
+        self.assertEqual(len(Path(d=inside + outside, style='fill-rule:nonzero',
+                                  **{'fill-rule': 'evenodd'}).parse()['surfaces']), 1)
+
+    def test_nonzero_multiple_windings(self):
+        path = 'M0 0 10 0 10 10 0 10z M1 1 9 1 9 9 1 9z M2 2 2 8 8 8 8 2z M3 3 3 7 7 7 7 3z'
+        objects = parse_elements(Path(d=path, transform='scale(-1,1)'))
+        self.assertEqual(len(objects), 1)
+        self.assertTrue(objects[0].is_include(phn_output.Vector((-2.5, 2.5))))
+        self.assertFalse(objects[0].is_include(phn_output.Vector((-5, 5))))
+
     def test_compoind_path_hollow(self): #{{{2
         path = rectangle_path(xmin=0, ymin=0, width=10, height=10) + rectangle_path(xmin=1, ymin=1, width=8, height=8)
-        p = Path(d=path).parse()
+        p = Path(d=path, style='fill-rule:evenodd').parse()
         expected = [rectangle_vecs(xmin=0, ymin=0, width=10, height=10), rectangle_vecs(xmin=1, ymin=1, width=8, height=8)]
         received_surfaces = p['surfaces']
         check_surfaces(self, path, expected, p['surfaces'])
     #}}}2
     def test_compoind_path_hollow2(self): #{{{2
         path = "M0,0 3,0 3,2 4,1 4,3 0,3z"  + rectangle_path(xmin=1, ymin=1, width=1, height=1)
-        p = Path(d=path).parse()
+        p = Path(d=path, style='fill-rule:evenodd').parse()
         expected = [[[0,0], [3,0], [3,2], [4,1], [4,3], [0,3], [0,0]], rectangle_vecs(xmin=1, ymin=1, width=1, height=1)]
         received_surfaces = p['surfaces']
         check_surfaces(self, path, expected, p['surfaces'])
@@ -822,7 +839,7 @@ class testComplexCompoundPaths(unittest.TestCase): #{{{1
         width=1, height=1), rectangle_vecs(xmin=3, ymin=1, width=1, height=1)]
 
     def check_triplet(self, path):
-        phun_objects = parse_elements(Path(d=path))
+        phun_objects = parse_elements(Path(d=path, style='fill-rule:evenodd'))
         check_surfaces(self, path, self.expected0, phun_objects[0]['surfaces'])
         self.assertTrue(len(phun_objects) != 1, len(phun_objects))
         check_surfaces(self, path, self.expected1, phun_objects[1]['surfaces'])
@@ -848,13 +865,13 @@ class testComplexCompoundPaths(unittest.TestCase): #{{{1
     #}}}2
     def test_compoind_path_triplet7(self): #{{{2
         path = self.path1 + self.path4 + self.path5
-        phun_objects = parse_elements(Path(d=path))
+        phun_objects = parse_elements(Path(d=path, style='fill-rule:evenodd'))
         check_surfaces(self, path, self.expected2, phun_objects[0]['surfaces'])
         self.assertEqual(len(phun_objects), 1)
     #}}}2
     def test_compoind_path_triplet8(self): #{{{2
         path = self.path4 + self.path5 + self.path1
-        phun_objects = parse_elements(Path(d=path))
+        phun_objects = parse_elements(Path(d=path, style='fill-rule:evenodd'))
         check_surfaces(self, path, self.expected2, phun_objects[0]['surfaces'])
         self.assertEqual(len(phun_objects), 1)
     #}}}2

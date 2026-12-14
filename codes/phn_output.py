@@ -10,7 +10,6 @@ Last Modified: 2020/05/12 03:32:16.
 """
 
 #TODO Solve intersection of compound path
-#TODO fill-rule:nonzero and self-intersection -> warning
 #TODO Scene.Camera support
 #TODO Texture support
 
@@ -1560,6 +1559,36 @@ def parse_text(elem, matrix, style): # {{{
     return None
 # }}}
 
+def compound_surfaces(rings, fill_rule):
+    # For non-intersecting rings the depth is the number of enclosing contours.
+    # Keep the input order at equal depth, even if a hole was drawn before its outline.
+    containers = [[j for j, other in enumerate(rings)
+                   if i != j and other.is_include_vecs(ring)]
+                  for i, ring in enumerate(rings)]
+    winding = [0] * len(rings)
+    owner = [None] * len(rings)
+    regions = []
+    for i in sorted(range(len(rings)), key=lambda j: len(containers[j])):
+        ring = rings[i]
+        parent = max(containers[i], key=lambda j: len(containers[j]), default=None)
+        outside = 0 if parent is None else winding[parent]
+        if fill_rule == 'evenodd':
+            inside = 1 - outside
+        else:
+            twice_area = sum(x*y1 - x1*y for (x, y), (x1, y1) in zip(ring, ring[1:]))
+            inside = outside + (1 if twice_area > 0 else -1)
+        winding[i] = inside
+        if not outside:
+            owner[i] = Surfaces([ring])
+            regions.append(owner[i])
+        elif not inside:
+            owner[parent].append(ring)
+        else:
+            # Both sides are filled. A deeper ring can still create a hole.
+            owner[i] = owner[parent]
+    return regions
+
+
 def parse_path(elem, matrix, style): #{{{
     '''Comvert path into Polygon or Circle'''
     # If perfect circle -> parse as circle. {{{2
@@ -1645,34 +1674,7 @@ def parse_path(elem, matrix, style): #{{{
         return ret
     #}}}2
     else: # Compound path {{{2
-        surfaces_list = []
-        while vecs_list:
-            current_surface = Surfaces([vecs_list.pop(0)])
-            surfaces_extend_list = []
-            delete_list=[]
-            append_flag = True
-            for i, surface in enumerate(surfaces_list):
-                if surface.is_include_vecs(current_surface[0]):
-                    temp_surfaces = [surface[0]]
-                    for vecs in surface[1:]:
-                        if current_surface.is_include_vecs(vecs):
-                            surfaces_extend_list.append(Surfaces([vecs]))
-                        else:
-                            temp_surfaces.append(vecs)
-                    temp_surfaces.append(current_surface[0])
-                    surfaces_list[i] = Surfaces(temp_surfaces)
-                    append_flag = False
-                    break
-                elif current_surface.is_include_vecs(surface[0]):
-                    current_surface.append(surface[0])
-                    vecs_list.extend(surface[1:])
-                    delete_list.append(i)
-            while delete_list:
-                del(surfaces_list[delete_list.pop()])
-            if append_flag:
-                surfaces_extend_list.append(current_surface)
-            surfaces_list.extend(surfaces_extend_list)
-        for surfaces in surfaces_list:
+        for surfaces in compound_surfaces(vecs_list, style.get('fill-rule', 'nonzero')):
             ret.append(Polygon({'angle':0, 'color':color, 'drawBorder':drawBorder, 'surfaces':surfaces}))
         return ret
     #}}}2
