@@ -186,6 +186,15 @@ class testPath(unittest.TestCase):#{{{
     #}}}2
 #}}}
 class testRect(unittest.TestCase):#{{{
+    def test_clamp_radii(self):
+        for attrs in [dict(rx=20), dict(ry=20), dict(rx=20, ry=10), dict(rx=1, ry=10)]:
+            with self.subTest(attrs=attrs):
+                poly = Rect(width=8, height=2, **attrs).parse()
+                points = poly['surfaces'][0]
+                for axis, extent in enumerate((8, 2)):
+                    self.assertAlmostEqual(min(p[axis] for p in points), 0)
+                    self.assertAlmostEqual(max(p[axis] for p in points), extent)
+
     def test_rect(self): #{{{2
         p = Rect(width=100,height=30).parse()
         self.assertTrue(isinstance(p, phn_output._PhunGeometry))

@@ -1691,16 +1691,12 @@ def parse_rect(elem, matrix, style): #{{{
     width  = float(elem.get('width', 0))
     height = float(elem.get('height', 0))
 
-    try: rx = float(elem.get('rx'))
-    except: rx = None
-    try: ry = float(elem.get('ry'))
-    except: ry = None
-    if (    (rx and ry != 0) 
-         or (ry and rx != 0)
-        ):
-        # Rounded rectangle -> parse as path
-        if not rx: rx = ry
-        if not ry: ry = rx
+    # Copy a missing radius before applying the independent width and height limits.
+    rx = float(elem.get('rx', elem.get('ry', 0)))
+    ry = float(elem.get('ry', elem.get('rx', 0)))
+    rx = min(rx, width / 2)
+    ry = min(ry, height / 2)
+    if rx > 0 and ry > 0:
         width2 = width - 2*rx
         height2 = height - 2*ry
         d  = "m %lf,%lf " % ((x+rx), y);
