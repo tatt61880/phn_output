@@ -27,11 +27,11 @@ SODIPODI = '{http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd}'
 
 # Accuracy for svg path to polygon.
 ALLOWED_ANGLE = 1.0 * pi/180  # Unit: radians
-# Accuracy for bezier curve to path. Points par bezier carve.
-# NOTE: Larger value means better accrate
+# Number of points per Bézier curve.
+# NOTE: More points improve accuracy.
 NODES_PER_BEZIER = 16  # Should be input as int type
 # Accuracy for elliptical-arc: Central angle division frequency (radians)
-# NOTE: Larger value means better accrate
+# NOTE: Smaller angular steps improve accuracy.
 ARC_NODES_FREQUENCY = 3.0 * pi/180
 
 # Original data (SVG data) output
@@ -84,7 +84,7 @@ class Matrix(tuple): #{{{
 class Transforms(list):#{{{
     def _transform_to_matrix(self, transform):#{{{
         '''
-        Comvert one transform into matrix
+        Convert one transform into matrix
         transform: matrix | translate | scale | rotate | skewX | skewY
         '''
         label = transform[0]
@@ -499,7 +499,7 @@ class Vecs(list):#{{{1
                     return True;
 
         # Inside/outside of polygon check:
-        # How meny times the point intersects with segments,
+        # How many times the point intersects with segments,
         #  when a survey point continuously moves to right.
         # Odd -> Inside (True)
         # Even -> Outside (False)
@@ -681,14 +681,14 @@ class SVG_Path(list): #{{{
     
     def _simplify(self, list_): #{{{2
         '''
-        Comvert h-command to L-command
-        Comvert H-command to L-command
-        Comvert v-command to L-command
-        Comvert V-command to L-command
-        Comvert z-command to L-command
-        Comvert Z-command to L-command
+        Convert h-command to L-command
+        Convert H-command to L-command
+        Convert v-command to L-command
+        Convert V-command to L-command
+        Convert z-command to L-command
+        Convert Z-command to L-command
         
-        Comvert lower-case-command to UPPER-case-command
+        Convert lower-case-command to UPPER-case-command
         '''
         if list_ == []:
             return []
@@ -797,7 +797,7 @@ class SVG_Path(list): #{{{
 #}}}2
     def _tokens_to_list(self, tokens): #{{{2
         '''
-        NOTE: This fucntion change implicit command into explicit command.
+        NOTE: This function makes implicit commands explicit.
               e.g "M 0 5 10 20 30 40" 
                   -> [['M', [0, 5]], ['L', [10, 20]], ['L', [30, 40]]]
         '''
@@ -1134,7 +1134,7 @@ class _PhunAttachment(_PhunObject):#{{{
             'size':0.1,
             #'opaqueBorders':True,
             })
-    def _try_attatch_between2geom(self, phun_objects): #{{{2
+    def _try_attach_between2geom(self, phun_objects): #{{{2
         '''
         @param phun_objects object list (include "self"). Back to front order
         '''
@@ -1215,8 +1215,8 @@ class Spring(_PhunAttachment):#{{{
             'length':0.0,
             'constant':0.1,
             })
-    def try_attatch(self, phun_objects):
-        return self._try_attatch_between2geom(phun_objects)
+    def try_attach(self, phun_objects):
+        return self._try_attach_between2geom(phun_objects)
 #}}}
 class Fixjoint(_PhunAttachment):#{{{
     default = _PhunAttachment._default.copy()
@@ -1245,8 +1245,8 @@ class Hinge(_PhunAttachment):#{{{
             'buttonBack' : "",
             'buttonBrake' : "",
             })
-    def try_attatch(self, phun_objects): #{{{2
-        return self._try_attatch_between2geom(phun_objects)
+    def try_attach(self, phun_objects): #{{{2
+        return self._try_attach_between2geom(phun_objects)
 #}}}2
 #}}}
 class Pen(_PhunAttachment): #{{{
@@ -1258,7 +1258,7 @@ class Pen(_PhunAttachment): #{{{
             'rotation':0
             })
 
-    def try_attatch(self, phun_objects):
+    def try_attach(self, phun_objects):
         return True #FIXME
 #}}}
 class LaserPen(_PhunAttachment): #{{{
@@ -1276,7 +1276,7 @@ class LaserPen(_PhunAttachment): #{{{
             'showLaserBodyAttrib':True,
             'rotation':0.0
             })
-    def try_attatch(self, phun_objects):
+    def try_attach(self, phun_objects):
         return True #FIXME
 #}}}
 class Thruster(_PhunAttachment): #{{{
@@ -1289,7 +1289,7 @@ class Thruster(_PhunAttachment): #{{{
             'followGeometry':True,
             'rotation':0.0
             })
-    def try_attatch(self, phun_objects):
+    def try_attach(self, phun_objects):
         return True #FIXME
 #}}}
 
@@ -1308,11 +1308,11 @@ def reduce_nodes(path, allowed_angle=ALLOWED_ANGLE): #{{{
 # ========================================
 def quadratic_bezier_to_path(p1, p2, p3, nodes=NODES_PER_BEZIER): #{{{
     '''
-    Comvert quadratic bezier curve into path
+    Convert quadratic bezier curve into path
     @params p1: Start point (Vector class)
     @params p2: Control point (Vector class)
     @params p3: End point (Vector class)
-    @params nodes (int type): Larger value means more accrate
+    @params nodes (int type): More nodes improve accuracy
     '''
     ret = []
     for i in range(0, nodes + 1):
@@ -1325,12 +1325,12 @@ def quadratic_bezier_to_path(p1, p2, p3, nodes=NODES_PER_BEZIER): #{{{
 #}}}
 def cubic_bezier_to_path(p1, p2, p3, p4, nodes=NODES_PER_BEZIER): #{{{
     '''
-    Comvert cubic bezier curve into path
+    Convert cubic bezier curve into path
     @params p1: Start point (Vector class)
     @params p2: First control point (Vector class)
     @params p3: Second control point (Vector class)
     @params p4: End point (Vector class)
-    @params nodes (int type): Larger value means more accrate
+    @params nodes (int type): More nodes improve accuracy
     '''
     ret = []
     for i in range(0, nodes + 1):
@@ -1590,7 +1590,7 @@ def compound_surfaces(rings, fill_rule):
 
 
 def parse_path(elem, matrix, style): #{{{
-    '''Comvert path into Polygon or Circle'''
+    '''Convert path into Polygon or Circle'''
     # If perfect circle -> parse as circle. {{{2
     type_ = elem.get(SODIPODI + 'type')
     if(type_ == 'arc'):
@@ -1680,7 +1680,7 @@ def parse_path(elem, matrix, style): #{{{
     #}}}2
 #}}}1
 def parse_polygon(elem, matrix, style): #{{{
-    '''Comvert polygon into Polygon'''
+    '''Convert polygon into Polygon'''
     points = elem.get('points', 0)
     d = "M" + points + "Z"
     elem.set('d', d)
@@ -1774,7 +1774,7 @@ def parse_circle(elem, matrix, style): #{{{
     color, drawBorder = style.getcolor_and_drawborder()
 
     if('filter' in style and style['filter'] != 'none'):
-        # Comvert circle with filter into Pen (tracer)
+        # Convert circle with filter into Pen (tracer)
         attributes = {
                 'pos':pos,
                 'size':radius*2,
@@ -1785,7 +1785,7 @@ def parse_circle(elem, matrix, style): #{{{
     if (    ('marker-mid'   in style and style['marker-mid']   != 'none')
          or ('marker-start' in style and style['marker-start'] != 'none')
         ):
-        # Comvert circle with marker-mid or marker-start into Hinge
+        # Convert circle with marker-mid or marker-start into Hinge
         if 'marker-start' in style and style['marker-start'] != 'none':
             motor = True
         else:
@@ -1816,7 +1816,7 @@ def parse_circle(elem, matrix, style): #{{{
 #}}}
 
 def parse_line(elem, matrix, style): #{{{
-    '''Comvert line into Spring or LaserPen'''
+    '''Convert line into Spring or LaserPen'''
     color = style.getstroke_color()
 
     x1 = float(elem.get('x1', 0))
@@ -1855,7 +1855,7 @@ def parse_line(elem, matrix, style): #{{{
 
 #}}}
 def parse_polyline(elem, matrix, style): #{{{
-    '''Comvert polyline into Plane'''
+    '''Convert polyline into Plane'''
     color, drawBorder = style.getcolor_and_drawborder()
 
     points = elem.get('points', 0)
@@ -2015,7 +2015,7 @@ def parse_svg(phun_objects, element, #{{{
             o['geomID'] = i+1
     # Keep the ordering stable until every attachment has located its geometry.
     phun_objects[:] = [o for o in phun_objects
-                       if not isinstance(o, _PhunAttachment) or o.try_attatch(phun_objects)]
+                       if not isinstance(o, _PhunAttachment) or o.try_attach(phun_objects)]
 #}}}
 # ========================================
 if __name__ == '__main__': #{{{
@@ -2023,7 +2023,7 @@ if __name__ == '__main__': #{{{
     phun_objects = []
     parse_svg(phun_objects, et.getroot(), matrix=None)
 
-    # Print comverted data
+    # Print converted data
     print ("// Phun scene created by %s v%s" % (sys.argv[0], __version__))
     
     # Print geometries
