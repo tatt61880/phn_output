@@ -2171,7 +2171,7 @@ class SVGViewport:
                 return n
         raise ValueError('Unsupported SVG length: ' + value)
 
-    def shape(self, elem):
+    def shape(self, elem, em):
         shape = Element(elem.tag, elem.attrib)
         tag = shape.tag[len(XMLNS):]
         for name in ('x', 'y', 'width', 'height', 'x1', 'x2', 'y1', 'y2', 'cx', 'cy', 'r', 'rx', 'ry'):
@@ -2179,7 +2179,7 @@ class SVGViewport:
                 if name in ('rx', 'ry') and shape.get(name) == 'auto':
                     del shape.attrib[name]
                 else:
-                    shape.set(name, self.length(shape.get(name), name))
+                    shape.set(name, self.length(shape.get(name), name, em))
 
         # These shapes require strictly positive dimensions to render.
         required = {'rect': ('width', 'height'), 'circle': ('r',), 'ellipse': ('rx', 'ry')}
@@ -2205,6 +2205,7 @@ def _parse_svg(objects, elem, matrix, inherited, ids, viewport, references=(),
     if own_style.get('display') == 'none':
         return
     style = own_style.inherit(inherited)
+    style.em = viewport.em if is_root else viewport.font_size(own_style, inherited.em)
     # A symbol is a template and only establishes a viewport when referenced.
     nested = elem.tag == XMLNS + 'svg' and not is_root
     symbol = elem.tag == XMLNS + 'symbol' and instance is not None
@@ -2212,7 +2213,7 @@ def _parse_svg(objects, elem, matrix, inherited, ids, viewport, references=(),
         # Inkscape 1.4 ignores transform on nested svg elements. Transforms on
         # the surrounding group and on use still apply to the entire viewport.
         try:
-            viewport = SVGViewport(elem, viewport, viewport.em, instance)
+            viewport = SVGViewport(elem, viewport, style.em, instance)
         except ValueError as error:
             warning('Skipping nested viewport: %s' % error)
             return
@@ -2235,11 +2236,11 @@ def _parse_svg(objects, elem, matrix, inherited, ids, viewport, references=(),
             return
         dimensions = {}
         try:
-            dx = viewport.length(elem.get('x', '0'), 'x')
-            dy = viewport.length(elem.get('y', '0'), 'y')
+            dx = viewport.length(elem.get('x', '0'), 'x', style.em)
+            dy = viewport.length(elem.get('y', '0'), 'y', style.em)
             if target.tag in sized:
                 for name in ('width', 'height'):
-                    value = viewport.child_dimension(elem, name, None, viewport.em, None)
+                    value = viewport.child_dimension(elem, name, None, style.em, None)
                     if value is not None:
                         dimensions[name] = value
         except ValueError as error:
@@ -2253,7 +2254,7 @@ def _parse_svg(objects, elem, matrix, inherited, ids, viewport, references=(),
         if elem.tag not in SHAPES and elem.tag != XMLNS + 'path':
             return
         try:
-            shape = viewport.shape(elem)
+            shape = viewport.shape(elem, style.em)
             if elem.tag == XMLNS + 'path':
                 shapes = parse_path(shape, matrix, style)
             else:

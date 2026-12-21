@@ -498,7 +498,7 @@ class testViewport(unittest.TestCase):
         self.assertEqual(stretched['size'], (2, 1))
 
     def test_unsupported_length_skips_only_that_shape(self):
-        obj, = self.convert('', '<rect width="4em" height="1"/><circle r="96px"/>')
+        obj, = self.convert('', '<rect width="4ex" height="1"/><circle r="96px"/>')
         self.assertEqual(obj['radius'], 1)
 
 
@@ -673,9 +673,25 @@ class testRelease(unittest.TestCase):
                                   self.box)
                 self.assertEqual(p['size'], (2, 2))
 
+    def test_em_shape_dimensions_and_inheritance(self):
+        a, b, c = self.convert('font-size="16px"', '<rect width="3em" height="3em"/>'
+            '<g font-size="150%"><g><circle r="2em" cx="4em"/></g>'
+            '<rect width="2em" height="1em" style="font-size:2em"/></g>')
+        self.assertEqual(a['size'], (0.5, 0.5))
+        self.assertEqual(b['radius'], 0.5)
+        self.assertEqual(b['pos'], (1, 0))
+        self.assertEqual(c['size'], (1, 0.5))
+
     def test_unresolved_em(self):
         with self.assertRaisesRegex(phn_output.DocumentSizeError, 'px or mm'):
             self.convert('width="10em"', '<style>svg { font-size: 20px }</style>' + self.box)
+        p, = self.convert('', '<g font-size="2ex"><circle r="2em"/>' + self.box + '</g>')
+        self.assertIsInstance(p, phn_output.Box)
+
+    def test_relative_font_size_cannot_fall_back_to_viewport_height(self):
+        p, = self.convert('width="192" height="192"', '<style>svg { font-size: 12px }</style>'
+                          '<g font-size="50%"><circle r="2em"/>' + self.box + '</g>')
+        self.assertIsInstance(p, phn_output.Box)
 
     def test_invalid_document_dimensions(self):
         for width in ('0', '-1in', '100vw', '1e999'):
