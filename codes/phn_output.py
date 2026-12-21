@@ -2061,7 +2061,7 @@ class SVGViewport:
         sx = sy = 1
         tx = ty = 0
         if parent is None:
-            # Inkscape up to 0.91 used 90 px/in, including the bundled example.svg.
+            # Inkscape up to 0.91 used 90 px/in.
             version = root.get('{http://www.inkscape.org/namespaces/inkscape}version', '')
             legacy = re.match(r'^0\.(\d+)', version)
             self.dpi = 90 if legacy and int(legacy.group(1)) < 92 else 96
