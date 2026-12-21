@@ -621,6 +621,16 @@ class testRelease(unittest.TestCase):
                     self.assertGreater(star._area, 0)
                     self.assertEqual(bool(spring), rule == 'nonzero' or step % 2 == 1)
 
+    def test_rotated_nonuniform_boxes(self):
+        for angle in range(360):
+            with self.subTest(angle=angle):
+                obj, = self.convert('', f'<g transform="rotate({angle}) scale(3 1)">{self.box}</g>')
+                self.assertIsInstance(obj, phn_output.Box)
+                self.assertAlmostEqual(obj['size'][0], 3)
+                self.assertAlmostEqual(obj['size'][1], 1)
+        obj, = self.convert('', f'<g transform="rotate(45) skewX(.0001)">{self.box}</g>')
+        self.assertIsInstance(obj, phn_output.Polygon)
+
     def test_em_dimensions(self):
         for font_size, width in (('', '12em'), ('font-size="24px"', '8em'),
                                  ('style="font-size:12pt"', '12em')):

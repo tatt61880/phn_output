@@ -57,11 +57,15 @@ def warning(description): #{{{
 # Classes
 # ========================================
 class Matrix(tuple): #{{{
+    def preserves_right_angles(self):
+        a, b, c, d = self[:4]
+        length_product = hypot(a, b) * hypot(c, d)
+        return length_product > 0 and abs(a*c + b*d) <= 1e-12 * length_product
+
     def preserves_circles(self):
         a, b, c, d = self[:4]
         x, y = hypot(a, b), hypot(c, d)
-        return (x > 0 and isclose(x, y, rel_tol=1e-12)
-                and abs(a*c + b*d) <= 1e-12*x*y)
+        return isclose(x, y, rel_tol=1e-12) and self.preserves_right_angles()
 
     def combine(self, other):
         if isinstance(other, self.__class__):
@@ -1871,7 +1875,7 @@ def parse_rect(elem, matrix, style): #{{{
         d += "a %.17g,%.17g 0, 0,1 %.17g,%.17g"  % (rx,ry,  rx,-ry);
         return polygon_from_path(d, matrix, style)
 
-    if matrix[0]*matrix[2] != -matrix[1]*matrix[3]:
+    if not matrix.preserves_right_angles():
         # Parallelogram -> parse as path
         p0x, p0y = x,       y
         p1x, p1y = x+width, y
