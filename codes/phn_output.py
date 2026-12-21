@@ -600,9 +600,23 @@ class Surfaces(list):#{{{1
 #}}}1
 
 class SVG_Style(dict):#{{{
+    @staticmethod
+    def opacity(value):
+        value = str(value).strip()
+        if value in ('initial', 'unset'):
+            return 1
+        try:
+            alpha = float(value[:-1])/100 if value.endswith('%') else float(value)
+            if isfinite(alpha):
+                return max(0, min(1, alpha))
+        except ValueError:
+            pass
+        warning('Unsupported opacity: ' + value)
+        return 1
+
     def getstroke_color(self):
         r,g,b = Color.string_to_rgb(self['stroke'])
-        o = float(self['stroke-opacity'])
+        o = self.opacity(self['stroke-opacity'])
         o *= float(self['opacity'])
         return Color([r,g,b,o])
 
@@ -619,23 +633,36 @@ class SVG_Style(dict):#{{{
             o = 0
         else:
             r, g, b = Color.string_to_rgb(fill)
-            o = float(self['fill-opacity'])
+            o = self.opacity(self['fill-opacity'])
 
         o *= float(self['opacity'])
 
         return Color([r, g, b, o]), drawBorder
 
     def inherit(self, inherited_style):
-        if inherited_style:
-            ret = inherited_style.copy()
-            ret.update(self)
-            if (   'opacity' in inherited_style
-               and 'opacity' in self
-               ):
-                ret['opacity'] = float(inherited_style['opacity']) * float(self['opacity'])
-        else:
-            ret = self
-        return SVG_Style(ret.copy())
+        parent = inherited_style or {}
+        result = SVG_Style(parent)
+        for key, value in self.items():
+            if value in ('inherit', 'unset'):
+                continue
+            if value == 'initial':
+                defaults = {'fill': 'black', 'stroke': 'none',
+                            'fill-opacity': '1', 'stroke-opacity': '1'}
+                if key in defaults:
+                    result[key] = defaults[key]
+                else:
+                    result.pop(key, None)
+            else:
+                result[key] = value
+        # Only explicit 'inherit' repeats the parent's own opacity. Ancestors
+        # already contribute to its effective opacity and must not count twice.
+        value = self.get('opacity', '1')
+        if value == 'inherit':
+            value = getattr(parent, 'local_opacity', parent.get('opacity', '1'))
+        result.local_opacity = self.opacity(value)
+        result['opacity'] = self.opacity(parent.get('opacity', '1')) * result.local_opacity
+        return result
+
     def __init__(self, arg={}):
         attributes = {}
         if isinstance(arg, dict):
@@ -645,11 +672,12 @@ class SVG_Style(dict):#{{{
                               'opacity', 'filter', 'marker-start', 'marker-mid', 'marker-end',
                               'display', 'visibility', 'font-size'):
                 if arg.get(attribute):
-                    attributes.update({attribute:arg.get(attribute)})
+                    attributes[attribute] = arg.get(attribute).strip()
             style = arg.get('style')
             if style:
                 style = re.sub(r'\s*', '', style)
                 styles = {}
+                important = set()
                 for property_ in style.split(';'):
                     if not property_: continue
                     try:
@@ -658,8 +686,17 @@ class SVG_Style(dict):#{{{
                         warning("ValueError for style <%s>." % style)
                         styles = {}
                         break
+                    property_name = property_name.lower()
+                    if value.lower().endswith('!important'):
+                        important.add(property_name)
+                        value = value[:-len('!important')]
+                    elif property_name in important:
+                        continue
                     styles[property_name] = value
                 attributes.update(styles)
+            for name in ('display', 'visibility', 'fill-rule'):
+                if name in attributes:
+                    attributes[name] = attributes[name].lower()
         else:
             raise ValueError('Argument\'s instance should be dict or instance')
         self.update(attributes)
@@ -2022,10 +2059,11 @@ SHAPES = {
 }
 
 
-def _parse_svg(objects, elem, matrix, style, ids, viewport, references=()):
-    style = SVG_Style(elem).inherit(style)
-    if style.get('display') == 'none':
+def _parse_svg(objects, elem, matrix, inherited, ids, viewport, references=()):
+    own_style = SVG_Style(elem)
+    if own_style.get('display') == 'none':
         return
+    style = own_style.inherit(inherited)
     matrix = matrix.combine(Transforms(elem.get('transform')).to_matrix())
 
     # Definitions, clipping paths and markers do not draw their children directly.

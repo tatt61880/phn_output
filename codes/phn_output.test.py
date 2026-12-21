@@ -10,6 +10,7 @@ Last Modified: 2012/04/21 18:00:26.
 from optparse import OptionParser, OptionValueError
 import sys
 import unittest
+from unittest.mock import patch
 import phn_output
 from xml.etree.ElementTree import fromstring
 from math import *
@@ -522,6 +523,21 @@ class testRelease(unittest.TestCase):
         for width in ('0', '-1in', '100vw', '1e999'):
             with self.subTest(width=width), self.assertRaises(phn_output.DocumentSizeError):
                 self.convert(f'width="{width}"', self.box)
+
+    def test_hidden_branch_and_visible_override(self):
+        with patch.object(phn_output, 'warning') as warning:
+            p, = self.convert('', '<g display="none"><svg viewBox="bad"><circle/></svg></g>'
+                '<g visibility="collapse"><circle/><circle visibility="visible" r="1" opacity="0"/></g>')
+        warning.assert_not_called()
+        self.assertEqual(p['color'][3], 0)
+
+    def test_local_and_inherited_percent_opacity(self):
+        a, b, spring = self.convert('opacity="50%"', '<g opacity="40%" fill-opacity="50%">'
+            '<circle r="48" opacity="inherit"/><circle cx="96" r="48" fill-opacity="120%"/>'
+            '<line x2="96" stroke="blue" style="stroke-opacity: 25%"/></g>')
+        self.assertAlmostEqual(a['color'][3], 0.04)
+        self.assertAlmostEqual(b['color'][3], 0.2)
+        self.assertAlmostEqual(spring['color'][3], 0.05)
 
     def test_edges_and_outside(self):
         for markup in (self.box, '<circle cx="48" cy="48" r="48"/>',
