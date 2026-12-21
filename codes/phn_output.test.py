@@ -501,6 +501,36 @@ class testViewport(unittest.TestCase):
         self.assertEqual(obj['radius'], 1)
 
 
+class testRelease(unittest.TestCase):
+    # Exercise complete SVG documents with the same units and Y flip as the CLI.
+    convert = testViewport.convert
+    box = '<rect width="96" height="96"/>'
+
+    def test_edges_and_outside(self):
+        for markup in (self.box, '<circle cx="48" cy="48" r="48"/>',
+                       '<polygon points="0,0 96,0 96,96 0,96"/>'):
+            for angle in (0, 1, 90, 171, 359):
+                with self.subTest(markup=markup, angle=angle):
+                    p, edge, inside = self.convert('', f'<g transform="rotate({angle})">{markup}'
+                        '<line x1="96" y1="48" x2="150"/>'
+                        '<line x1="95.999999" y1="48" x2="150"/>'
+                        '<line x1="96.000001" y1="48" x2="150"/></g>')
+                    self.assertEqual(edge['geom0'], p['geomID'])
+                    self.assertEqual(inside['geom0'], p['geomID'])
+
+    def test_hole_rim(self):
+        p, hinge = self.convert('', '<path d="M0 0H96V96H0Z M24 24V72H72V24Z"/>'
+            '<circle cx="24" cy="48" r="1" marker-mid="url(#h)"/>'
+            '<circle cx="25" cy="48" r="1" marker-mid="url(#h)"/>')
+        self.assertEqual(hinge['geom0'], p['geomID'])
+
+    def test_interior_precedes_edge_and_frontmost_breaks_ties(self):
+        a, b, c, spring = self.convert('', self.box + self.box + '<circle r="48" cx="96" cy="48"/>'
+                                     '<line x1="48" y1="48" x2="192"/>')
+        self.assertEqual(spring['geom0'], b['geomID'])
+        self.assertEqual(spring['geom1'], 0)
+
+
 class testGroup(unittest.TestCase):#{{{
     def test_defs_and_hidden_branches(self):
         group = fromstring('<svg xmlns="http://www.w3.org/2000/svg">'
@@ -979,7 +1009,7 @@ def suite(): #{{{
         return load(testDebug)
     return unittest.TestSuite(load(case) for case in (
         testPath, testRect, testCircle, testInkscapeEllipse, testEllipse,
-        testSpringGeom0Geom1, testGroup, testViewport, testStyle, testMatrix, testVector,
+        testSpringGeom0Geom1, testGroup, testViewport, testRelease, testStyle, testMatrix, testVector,
         testSimple, testCross, testDoubleCross, testTripleCross, testCompoundPaths,
         testComplexCompoundPaths, testIsInclude, testSVG_Path,
     ))

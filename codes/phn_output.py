@@ -462,6 +462,21 @@ class Vecs(list):#{{{1
         for i in range(point_num):
             yield vecs[i], vecs[(i+1) % point_num]
 #}}}2
+    def touches_edge(self, point, tolerance):
+        x, y = point
+        for (x0, y0), (x1, y1) in self._current_next_pos(self):
+            if not (min(x0, x1) - tolerance <= x <= max(x0, x1) + tolerance
+                    and min(y0, y1) - tolerance <= y <= max(y0, y1) + tolerance):
+                continue
+            # Project onto the segment, including its endpoints.
+            dx, dy = x1 - x0, y1 - y0
+            px, py = x - x0, y - y0
+            length2 = dx*dx + dy*dy
+            t = min(1, max(0, (px*dx + py*dy) / length2)) if length2 else 0
+            if hypot(px - t*dx, py - t*dy) <= tolerance:
+                return True
+        return False
+
     def is_include(self, point, include_on_edge=False): #{{{2
         '''
         Return True when point inside of vecs.
@@ -969,6 +984,19 @@ class _PhunGeometry(_PhunObject): #{{{
             'textureMatrix':[1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0],
             })
     #}}}2
+    def attachment_hit(self, point):
+        return 'inside' if self.is_include(point) else None
+
+    def _edge_tolerance(self, point, extent):
+        # Only compensate for rounding in transforms and the conversion to metres.
+        return 16 * sys.float_info.epsilon * max(abs(point), abs(self['pos']), extent)
+
+    def _classify_clearance(self, point, extent, clearance):
+        tolerance = self._edge_tolerance(point, extent)
+        if abs(clearance) <= tolerance:
+            return 'edge'
+        return 'inside' if clearance > 0 else None
+
     def getrelpos(self, point): #{{{
         return (point-self['pos']).rotate(self['angle'])
 #}}}
@@ -1059,6 +1087,22 @@ class Polygon(_PhunGeometry): #{{{1
                     return False
         return True
 #}}}2
+    def attachment_hit(self, point):
+        if self._area <= 0:
+            return None
+        self._set_bb()
+        width = self._bb_x_max - self._bb_x_min
+        height = self._bb_y_max - self._bb_y_min
+        tolerance = self._edge_tolerance(point, max(width, height))
+        local = self['pos'] + self.getrelpos(point)
+        if not (self._bb_x_min - tolerance <= local[0] <= self._bb_x_max + tolerance
+                and self._bb_y_min - tolerance <= local[1] <= self._bb_y_max + tolerance):
+            return None
+        # The rim of a hole is an edge too, but its interior is empty.
+        if any(ring.touches_edge(local, tolerance) for ring in self['surfaces']):
+            return 'edge'
+        return super().attachment_hit(point)
+
     def is_include_polygon(self, polygon): #{{{2
         self._set_bb()
         polygon._set_bb()
@@ -1080,6 +1124,13 @@ class Polygon(_PhunGeometry): #{{{1
         self._set_pos_and_area()
 #}}}1
 class Box(_PhunGeometry): #{{{1
+    def attachment_hit(self, point):
+        w, h = self['size']
+        if min(w, h) <= 0:
+            return None
+        x, y = self.getrelpos(point)
+        return self._classify_clearance(point, max(w, h), min(w/2 - abs(x), h/2 - abs(y)))
+
     default = _PhunGeometry._default.copy()
     default.update({
             'size':[1,0, 1,0],
@@ -1102,6 +1153,12 @@ class Box(_PhunGeometry): #{{{1
         _PhunGeometry.__init__(self, attrib)
 #}}}1
 class Circle(_PhunGeometry): #{{{1
+    def attachment_hit(self, point):
+        radius = self['radius']
+        if radius <= 0:
+            return None
+        return self._classify_clearance(point, radius, radius - abs(self['pos'] - point))
+
     def is_include(self, point): #{{{
         return self['radius'] > abs(self['pos']-point)
 #}}}
@@ -1135,72 +1192,32 @@ class _PhunAttachment(_PhunObject):#{{{
             #'opaqueBorders':True,
             })
     def _try_attach_between2geom(self, phun_objects): #{{{2
-        '''
-        @param phun_objects object list (include "self"). Back to front order
-        '''
-        self_index = None
-        for i, o in enumerate(phun_objects):
-            if o is self:
-                self_index = i
+        # Only objects behind the spring or hinge can be attached.
+        end = next(i for i, obj in enumerate(phun_objects) if obj is self)
 
-        o0, o1 = None, None
-        o0_found = o1_found = False
-        geom0pos = self.pop('geom0pos')
-        geom1pos = self.pop('geom1pos')
-        o0_index = None
-        # {{{ o0
-        for i in range(self_index-1, -1, -1):
-            o0 = phun_objects[i]
-            if not isinstance(o0, _PhunGeometry): continue
-            if o0.is_include(geom0pos):
-                self['geom0'] = o0['geomID']
-                self['geom0pos'] = o0.getrelpos(geom0pos)
-                o0_index = i
-                o0_found = True
-                break
-        # }}}
+        def find_geometry(point, exclude=None):
+            # Prefer an interior hit to a coincident edge. Otherwise keep drawing order.
+            edge = None
+            for i in range(end - 1, -1, -1):
+                geom = phun_objects[i]
+                if geom is exclude or not isinstance(geom, _PhunGeometry):
+                    continue
+                hit = geom.attachment_hit(point)
+                if hit == 'inside':
+                    return geom
+                if hit == 'edge' and edge is None:
+                    edge = geom
+            return edge
 
-        # {{{ o1
-        for i in range(self_index-1, -1, -1):
-            if (i == o0_index):
-                continue
-            o1 = phun_objects[i]
-            if not isinstance(o1, _PhunGeometry): continue
-            if o1.is_include(geom1pos):
-                self['geom1'] = o1['geomID']
-                self['geom1pos'] = o1.getrelpos(geom1pos)
-                o1_found = True
-                break
-        # }}}
-
-        if (    o0_found 
-            and o1_found
-            ):
-            return True
-        elif (    not o0_found
-              and not o1_found
-              ):
+        p0, p1 = self.pop('geom0pos'), self.pop('geom1pos')
+        g0 = find_geometry(p0)
+        g1 = find_geometry(p1, exclude=g0)
+        if g0 is None and g1 is None:
             return False
-        else:
-            if o0_found:
-                self['geom1'] = 0
-                self['geom1pos'] = geom1pos
-                #o_geom = o0
-            elif o1_found:
-                self['geom0'] = 0
-                self['geom0pos'] = geom0pos
-                #o_geom = o1
-            else:
-                assert False
-# Script below is for Algodoo's spring constant
-#            if isinstance(self, Spring):
-#                if isinstance(o_geom, Polygon):
-#                    self['constant'] = 10 * o_geom._area
-#                elif isinstance(o_geom, Box):
-#                    self['constant'] = 10 * o_geom["size"][0] * o_geom["size"][1]
-#                elif isinstance(o_geom, Circle):
-#                    self['constant'] = 10 * 2 * pi * o_geom["radius"]**2
-            return True
+        for key, geom, point in (('geom0', g0, p0), ('geom1', g1, p1)):
+            self[key] = geom['geomID'] if geom is not None else 0
+            self[key + 'pos'] = geom.getrelpos(point) if geom is not None else point
+        return True
 #}}}2
 #}}}
 class Spring(_PhunAttachment):#{{{
