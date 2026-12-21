@@ -641,6 +641,30 @@ class testRelease(unittest.TestCase):
         self.assertEqual(c['color'], (0, 1, 0, 1))
         self.assertEqual(spring['color'], b['color'])
 
+    def test_symbol_clones_have_independent_viewports(self):
+        a, b = self.convert('width="384" height="192"',
+            '<symbol id="tile" viewBox="0 0 8 8"><rect width="100%" height="100%"/></symbol>'
+            '<use href="#tile" width="50%" height="50%" fill="red"/>'
+            '<use href="#tile" width="192" height="192" x="192" fill="blue"/>')
+        self.assertEqual(a['size'], (1, 1))
+        self.assertEqual(a['pos'], (1, -0.5))
+        self.assertEqual(b['size'], (2, 2))
+        self.assertEqual(b['pos'], (3, -1))
+        self.assertNotEqual(a['color'], b['color'])
+
+    def test_cloned_svg_uses_target_dimensions_by_default(self):
+        a, b = self.convert('', '<defs><svg id="tile" width="96" height="96" viewBox="0 0 2 2">'
+            '<circle cx="1" cy="1" r="1"/></svg></defs><use href="#tile" x="96"/>'
+            '<use href="#tile" width="192" height="192"/>')
+        self.assertEqual(a['radius'], 0.5)
+        self.assertEqual(a['pos'], (1.5, -0.5))
+        self.assertEqual(b['radius'], 1)
+
+    def test_bad_clone_is_local(self):
+        p, = self.convert('', '<symbol id="a" viewBox="0 0 1 1"><circle r="1"/></symbol>'
+                          '<use href="#a"/><use href="#a" width="0" height="4"/>' + self.box)
+        self.assertIsInstance(p, phn_output.Box)
+
     def test_em_dimensions(self):
         for font_size, width in (('', '12em'), ('font-size="24px"', '8em'),
                                  ('style="font-size:12pt"', '12em')):

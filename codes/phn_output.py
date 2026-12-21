@@ -2056,7 +2056,7 @@ class SVGViewport:
     units = {'in': 1, 'cm': 2.54, 'mm': 25.4, 'q': 101.6, 'pt': 72, 'pc': 6}
     length_pattern = re.compile(r'([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)\s*([A-Za-z%]*)')
 
-    def __init__(self, root, parent=None, em=None):
+    def __init__(self, root, parent=None, em=None, instance=None):
         self.width = self.height = None
         sx = sy = 1
         tx = ty = 0
@@ -2074,8 +2074,8 @@ class SVGViewport:
             self.em = em
             tx = parent.length(root.get('x', '0'), 'x', em)
             ty = parent.length(root.get('y', '0'), 'y', em)
-            width = parent.child_dimension(root, 'width', parent.width, em)
-            height = parent.child_dimension(root, 'height', parent.height, em)
+            width = parent.child_dimension(root, 'width', parent.width, em, instance)
+            height = parent.child_dimension(root, 'height', parent.height, em, instance)
             if root.get('viewBox') and (width is None or height is None):
                 raise ValueError('Missing parent dimensions for nested viewBox')
         self.width, self.height = width, height
@@ -2102,7 +2102,9 @@ class SVGViewport:
         else:
             self.matrix = Matrix((sx, 0, 0, sy, tx, ty))
 
-    def child_dimension(self, elem, name, default, em):
+    def child_dimension(self, elem, name, default, em, instance):
+        if instance and name in instance:
+            return instance[name]
         value = elem.get(name, 'auto').strip()
         if value == 'auto':
             return default
@@ -2198,17 +2200,19 @@ SHAPES = {
 
 
 def _parse_svg(objects, elem, matrix, inherited, ids, viewport, references=(),
-               is_root=False):
+               is_root=False, instance=None):
     own_style = SVG_Style(elem)
     if own_style.get('display') == 'none':
         return
     style = own_style.inherit(inherited)
+    # A symbol is a template and only establishes a viewport when referenced.
     nested = elem.tag == XMLNS + 'svg' and not is_root
-    if nested:
+    symbol = elem.tag == XMLNS + 'symbol' and instance is not None
+    if nested or symbol:
         # Inkscape 1.4 ignores transform on nested svg elements. Transforms on
         # the surrounding group and on use still apply to the entire viewport.
         try:
-            viewport = SVGViewport(elem, viewport, viewport.em)
+            viewport = SVGViewport(elem, viewport, viewport.em, instance)
         except ValueError as error:
             warning('Skipping nested viewport: %s' % error)
             return
@@ -2217,25 +2221,33 @@ def _parse_svg(objects, elem, matrix, inherited, ids, viewport, references=(),
         matrix = matrix.combine(Transforms(elem.get('transform')).to_matrix())
 
     # Definitions, clipping paths and markers do not draw their children directly.
-    if elem.tag in (XMLNS + 'svg', XMLNS + 'g', XMLNS + 'a'):
+    if symbol or elem.tag in (XMLNS + 'svg', XMLNS + 'g', XMLNS + 'a'):
         for child in elem:
             _parse_svg(objects, child, matrix, style, ids, viewport, references)
     elif elem.tag == XMLNS + 'use':
         href = elem.get('href', elem.get('{http://www.w3.org/1999/xlink}href', ''))
         target = ids.get(href[1:]) if href.startswith('#') else None
+        sized = (XMLNS + 'symbol', XMLNS + 'svg')
         if (target is None or href in references
                 or target.tag not in SHAPES and target.tag not in
-                (XMLNS + 'g', XMLNS + 'path', XMLNS + 'use')):
+                (XMLNS + 'g', XMLNS + 'path', XMLNS + 'use') + sized):
             warning('Missing, circular or unsupported use reference: %s' % href)
             return
+        dimensions = {}
         try:
             dx = viewport.length(elem.get('x', '0'), 'x')
             dy = viewport.length(elem.get('y', '0'), 'y')
+            if target.tag in sized:
+                for name in ('width', 'height'):
+                    value = viewport.child_dimension(elem, name, None, viewport.em, None)
+                    if value is not None:
+                        dimensions[name] = value
         except ValueError as error:
             warning(error)
             return
         offset = Matrix((1, 0, 0, 1, dx, dy))
-        _parse_svg(objects, target, matrix.combine(offset), style, ids, viewport, references + (href,))
+        _parse_svg(objects, target, matrix.combine(offset), style, ids, viewport,
+                   references + (href,), instance=dimensions)
     elif style.get('visibility') not in ('hidden', 'collapse'):
         # The shape parsers can set temporary attributes. Keep clone sources untouched.
         if elem.tag not in SHAPES and elem.tag != XMLNS + 'path':
