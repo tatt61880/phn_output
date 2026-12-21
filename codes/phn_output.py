@@ -1394,7 +1394,10 @@ def cubic_bezier_to_path(p1, p2, p3, p4, nodes=NODES_PER_BEZIER): #{{{
     return reduce_nodes(ret)
 #}}}
 def elliptical_arc_to_path(p1, rx, ry, x_axis_rotation, large_arc_flag, sweep_flag, p2, arc_nodes_frequency=ARC_NODES_FREQUENCY): #{{{
-    if rx == 0 or ry == 0: return [p1, p2]
+    if p1 == p2:
+        return [p1]
+    if rx == 0 or ry == 0:
+        return [p1, p2]
     if rx < 0: rx *= -1
     if ry < 0: ry *= -1
 
@@ -1410,10 +1413,8 @@ def elliptical_arc_to_path(p1, rx, ry, x_axis_rotation, large_arc_flag, sweep_fl
         rx *= scale
         ry *= scale
         c_ = Vector((0, 0))
-    elif scale:
-        c_ = Vector((rx*p_[1]/ry, -ry*p_[0]/rx)) * (sqrt(1 - scale*scale) / scale)
     else:
-        return [p1, p2]
+        c_ = Vector((rx*p_[1]/ry, -ry*p_[0]/rx)) * (sqrt(1 - scale*scale) / scale)
     if large_arc_flag == sweep_flag: c_ *= -1
 
     c = c_.rotate(x_axis_rotation) + (p1 + p2)/2

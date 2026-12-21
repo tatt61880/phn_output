@@ -594,6 +594,13 @@ class testRelease(unittest.TestCase):
                     p, = self.convert('', f'<path d="M0 0 A96 96 0 0 {sweep} {x} {y}Z"/>')
                     self.assertAlmostEqual(p._area, pi/2, delta=0.01)
 
+    def test_coincident_arc_endpoints(self):
+        for cmd in ('A48 24 45 0 0 72 24', 'a48 24 0 1 1 0 0', 'A0 24 0 1 0 72 24'):
+            with self.subTest(cmd=cmd):
+                p, = self.convert('', f'<path d="M24 24H72 {cmd}V72H24Z"/>')
+                self.assertEqual(len(p['surfaces'][0]), 5)
+                self.assertAlmostEqual(p._area, 0.25)
+
     def test_em_dimensions(self):
         for font_size, width in (('', '12em'), ('font-size="24px"', '8em'),
                                  ('style="font-size:12pt"', '12em')):
