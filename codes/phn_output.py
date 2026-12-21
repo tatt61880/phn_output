@@ -890,14 +890,23 @@ class SVG_Path(list): #{{{
                     warning("Strange path.")
                     return []
                 value = tokens[0][1]
-                try:
-                    number = float(value)
-                    if not isfinite(number):
-                        raise ValueError
-                except ValueError:
-                    warning('Invalid path coordinate: ' + value)
-                    return []
-                sequence.append(number)
+                if command in ('A', 'a') and i in (3, 4):
+                    if value[0] not in '01':
+                        warning('Invalid arc flag')
+                        return []
+                    sequence.append(int(value[0]))
+                    if len(value) > 1:
+                        tokens[0][1] = value[1:]
+                        continue
+                else:
+                    try:
+                        number = float(value)
+                        if not isfinite(number):
+                            raise ValueError
+                    except ValueError:
+                        warning('Invalid path coordinate: ' + value)
+                        return []
+                    sequence.append(number)
                 del tokens[0]
             last_command=command
             

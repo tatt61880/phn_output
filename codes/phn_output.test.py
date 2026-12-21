@@ -601,6 +601,15 @@ class testRelease(unittest.TestCase):
                 self.assertEqual(len(p['surfaces'][0]), 5)
                 self.assertAlmostEqual(p._area, 0.25)
 
+    def test_compact_arc_flags(self):
+        for command, end in (('A', '120 96'), ('a', '96 0'), ('a', '.5 -96'), ('A', '-120 0')):
+            for flags in ('00', '01', '10', '11'):
+                d = f'M24 96 {command}48 48 0 '
+                expected = phn_output.SVG_Path(d + ' '.join(flags) + ' ' + end + 'Z')
+                for sep in ('', ' '):
+                    self.assertEqual(phn_output.SVG_Path(d + flags + sep + end + 'Z'), expected)
+        self.assertFalse(phn_output.SVG_Path('M0 0 A1 1 0 2 1 2 2'))
+
     def test_em_dimensions(self):
         for font_size, width in (('', '12em'), ('font-size="24px"', '8em'),
                                  ('style="font-size:12pt"', '12em')):
