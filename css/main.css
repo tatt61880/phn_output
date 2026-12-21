@@ -87,7 +87,6 @@ img {
 
 .brand img {
   flex: none;
-  image-rendering: pixelated;
 }
 
 .brand {
