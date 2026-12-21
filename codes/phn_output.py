@@ -643,7 +643,7 @@ class SVG_Style(dict):#{{{
         elif isinstance(arg, Element):
             for attribute in ('fill', 'fill-opacity', 'fill-rule', 'stroke', 'stroke-opacity',
                               'opacity', 'filter', 'marker-start', 'marker-mid', 'marker-end',
-                              'display', 'visibility'):
+                              'display', 'visibility', 'font-size'):
                 if arg.get(attribute):
                     attributes.update({attribute:arg.get(attribute)})
             style = arg.get('style')
@@ -1894,6 +1894,10 @@ def parse_polyline(elem, matrix, style): #{{{
 #}}}
 
 # ========================================
+class DocumentSizeError(ValueError):
+    pass
+
+
 class SVGViewport:
     # CSS absolute lengths are resolved in user units before the viewBox transform.
     units = {'in': 1, 'cm': 2.54, 'mm': 25.4, 'q': 101.6, 'pt': 72, 'pc': 6}
@@ -1907,10 +1911,13 @@ class SVGViewport:
         self.width = self.height = None
         sx = sy = 1
         tx = ty = 0
-        width, height = self.dimension(root.get('width')), self.dimension(root.get('height'))
+        has_css = any(el.tag in (XMLNS + 'style', XMLNS + 'link') for el in root.iter())
+        self.em = self.font_size(SVG_Style(root), None if has_css else 16)
+        width = self.dimension(root, 'width')
+        height = self.dimension(root, 'height')
         if root.get('viewBox'):
             x, y, w, h = map(float, re.split(r'[\s,]+', root.get('viewBox').strip()))
-            if w <= 0 or h <= 0:
+            if not all(map(isfinite, (x, y, w, h))) or w <= 0 or h <= 0:
                 raise ValueError('Invalid viewBox dimensions')
             width = width or (height * w/h if height else w)
             height = height or width * h/w
@@ -1936,20 +1943,62 @@ class SVGViewport:
             raise ValueError('Invalid document dimension: ' + value)
         return length
 
-    def length(self, value, name=''):
+    def font_size(self, style, inherited):
+        # Resolve relative font sizes only where specified, not again for each child.
+        if 'font' in style and 'font-size' not in style:
+            return None
+        value = style.get('font-size', 'inherit').lower()
+        if value in ('inherit', 'unset'):
+            return inherited
+        if value in ('medium', 'initial'):
+            return 16
+        try:
+            if value.endswith('%'):
+                if inherited is None:
+                    return None
+                size = float(value[:-1]) * inherited / 100
+            else:
+                size = self.length(value, 'font-size', inherited)
+            if isfinite(size) and size >= 0:
+                return size
+        except ValueError:
+            pass
+        return None
+
+    def dimension(self, root, name):
+        value = root.get(name, 'auto').strip()
+        if value == 'auto' or value.endswith('%'):
+            return None
+        try:
+            length = self.length(value, name, self.em)
+        except ValueError as error:
+            raise DocumentSizeError(str(error)) from error
+        if length <= 0:
+            raise DocumentSizeError('Invalid document %s: %s' % (name, value))
+        return length
+
+    def length(self, value, name='', em=None):
         match = self.length_pattern.fullmatch(value.strip())
         if match:
             n, unit = float(match.group(1)), match.group(2).lower()
-            if unit in ('', 'px'):
-                return n
             if unit in self.units:
-                return n * self.dpi / self.units[unit]
-            if unit == '%':
-                if name == 'r' and self.width and self.height:
-                    return n * hypot(self.width, self.height) / (100 * sqrt(2))
-                axis = self.width if name in ('x', 'x1', 'x2', 'cx', 'rx', 'width') else self.height
-                if axis:
-                    return n * axis / 100
+                n = n * self.dpi / self.units[unit]
+            elif unit == 'em':
+                if em is None:
+                    raise ValueError('Cannot resolve em. Use px or mm, or specify an absolute font-size.')
+                n *= em
+            elif unit == '%':
+                if name == 'r':
+                    axis = hypot(self.width, self.height) / sqrt(2) if self.width and self.height else None
+                else:
+                    axis = self.width if name in ('x', 'x1', 'x2', 'cx', 'rx', 'width') else self.height
+                if axis is None:
+                    raise ValueError('Unknown percentage reference for ' + name)
+                n = n * axis / 100
+            elif unit not in ('', 'px'):
+                raise ValueError('Unsupported SVG length: ' + value)
+            if isfinite(n):
+                return n
         raise ValueError('Unsupported SVG length: ' + value)
 
     def shape(self, elem):
@@ -2038,7 +2087,10 @@ def parse_svg(phun_objects, element, #{{{
 if __name__ == '__main__': #{{{
     et = ElementTree(file=sys.argv[1])
     phun_objects = []
-    parse_svg(phun_objects, et.getroot(), matrix=None)
+    try:
+        parse_svg(phun_objects, et.getroot(), matrix=None)
+    except ValueError as error:
+        sys.exit(str(error))
 
     # Print converted data
     print ("// Phun scene created by %s v%s" % (sys.argv[0], __version__))

@@ -506,6 +506,23 @@ class testRelease(unittest.TestCase):
     convert = testViewport.convert
     box = '<rect width="96" height="96"/>'
 
+    def test_em_dimensions(self):
+        for font_size, width in (('', '12em'), ('font-size="24px"', '8em'),
+                                 ('style="font-size:12pt"', '12em')):
+            with self.subTest(font_size=font_size):
+                p, = self.convert(f'{font_size} width="{width}" height="{width}" viewBox="0 0 96 96"',
+                                  self.box)
+                self.assertEqual(p['size'], (2, 2))
+
+    def test_unresolved_em(self):
+        with self.assertRaisesRegex(phn_output.DocumentSizeError, 'px or mm'):
+            self.convert('width="10em"', '<style>svg { font-size: 20px }</style>' + self.box)
+
+    def test_invalid_document_dimensions(self):
+        for width in ('0', '-1in', '100vw', '1e999'):
+            with self.subTest(width=width), self.assertRaises(phn_output.DocumentSizeError):
+                self.convert(f'width="{width}"', self.box)
+
     def test_edges_and_outside(self):
         for markup in (self.box, '<circle cx="48" cy="48" r="48"/>',
                        '<polygon points="0,0 96,0 96,96 0,96"/>'):
