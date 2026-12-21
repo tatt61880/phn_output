@@ -631,6 +631,16 @@ class testRelease(unittest.TestCase):
         obj, = self.convert('', f'<g transform="rotate(45) skewX(.0001)">{self.box}</g>')
         self.assertIsInstance(obj, phn_output.Polygon)
 
+    def test_current_color_and_case(self):
+        a, b, c, spring = self.convert('color="Red"', '<g fill="currentColor">'
+            '<circle r="48"/><circle r="48" cx="96" color="Blue"/>'
+            '<circle r="2" fill="LIME" cx="200"/>'
+            '<line x2="96" style="color: Blue; stroke: CURRENTcolor"/></g>')
+        self.assertEqual(a['color'], (1, 0, 0, 1))
+        self.assertEqual(b['color'], (0, 0, 1, 1))
+        self.assertEqual(c['color'], (0, 1, 0, 1))
+        self.assertEqual(spring['color'], b['color'])
+
     def test_em_dimensions(self):
         for font_size, width in (('', '12em'), ('font-size="24px"', '8em'),
                                  ('style="font-size:12pt"', '12em')):

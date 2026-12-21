@@ -171,6 +171,7 @@ class NumTuple(tuple): #{{{
 class Color(NumTuple): #{{{
     @staticmethod
     def string_to_rgb(color_description): #{{{
+        color_description = color_description.strip().lower()
         def color_value(value):
             match_=re.search(r'^(.*)%\s*$', value)
             if match_: # "100%", " 100 % " or "0.5%" etc.
@@ -599,8 +600,14 @@ class SVG_Style(dict):#{{{
         warning('Unsupported opacity: ' + value)
         return 1
 
+    def paint(self, value):
+        if value.lower() == 'currentcolor':
+            value = self.get('color', 'black')
+        return Color.string_to_rgb(value)
+
     def getstroke_color(self):
-        r,g,b = Color.string_to_rgb(self['stroke'])
+        stroke = self['stroke']
+        r,g,b = self.paint('black' if stroke == 'none' else stroke)
         o = self.opacity(self['stroke-opacity'])
         o *= float(self['opacity'])
         return Color([r,g,b,o])
@@ -614,10 +621,10 @@ class SVG_Style(dict):#{{{
             else:
                 stroke = self['stroke']
                 drawBorder = True
-            r, g, b = Color.string_to_rgb(stroke)
+            r, g, b = self.paint(stroke)
             o = 0
         else:
-            r, g, b = Color.string_to_rgb(fill)
+            r, g, b = self.paint(fill)
             o = self.opacity(self['fill-opacity'])
 
         o *= float(self['opacity'])
@@ -631,10 +638,10 @@ class SVG_Style(dict):#{{{
         if self.get('filter') != 'inherit':
             result.pop('filter', None)
         for key, value in self.items():
-            if value in ('inherit', 'unset'):
+            if value in ('inherit', 'unset') or (key == 'color' and value.lower() == 'currentcolor'):
                 continue
             if value == 'initial':
-                defaults = {'fill': 'black', 'stroke': 'none',
+                defaults = {'fill': 'black', 'stroke': 'none', 'color': 'black',
                             'fill-opacity': '1', 'stroke-opacity': '1'}
                 if key in defaults:
                     result[key] = defaults[key]
@@ -658,7 +665,7 @@ class SVG_Style(dict):#{{{
         elif isinstance(arg, Element):
             for attribute in ('fill', 'fill-opacity', 'fill-rule', 'stroke', 'stroke-opacity',
                               'opacity', 'filter', 'marker-start', 'marker-mid', 'marker-end',
-                              'display', 'visibility', 'font-size'):
+                              'display', 'visibility', 'font-size', 'color'):
                 if arg.get(attribute):
                     attributes[attribute] = arg.get(attribute).strip()
             style = arg.get('style')
