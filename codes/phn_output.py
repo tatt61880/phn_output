@@ -396,16 +396,15 @@ class Vector(NumTuple):#{{{
 
     def angle_between(self, other):
         '''returns angle between two Vectors. Unit: radians'''
-        if isinstance(other, Vector):
-            try:
-                angle = acos((self[0]*other[0] + self[1]*other[1])/(abs(self)*abs(other)))
-            except:
-                angle = 0
-            if self[0]*other[1] - self[1]*other[0] < 0:
-                angle *= -1
-            return angle
-        else:
+        if not isinstance(other, Vector):
             raise ValueError('Strange instance')
+        lengths = abs(self) * abs(other)
+        if lengths == 0:
+            return 0
+        # For opposite vectors, rounding can push the cosine slightly below -1.
+        cosine = (self[0]*other[0] + self[1]*other[1]) / lengths
+        angle = acos(max(-1, min(1, cosine)))
+        return -angle if self[0]*other[1] < self[1]*other[0] else angle
 
     def __pos__(self):
         return self

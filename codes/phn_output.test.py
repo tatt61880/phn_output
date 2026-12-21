@@ -507,6 +507,15 @@ class testRelease(unittest.TestCase):
     convert = testViewport.convert
     box = '<rect width="96" height="96"/>'
 
+    def test_slanted_semicircles(self):
+        for degree in range(0, 360, 7):
+            angle = radians(degree)
+            x, y = 192*cos(angle), 192*sin(angle)
+            for sweep in (0, 1):
+                with self.subTest(angle=degree, sweep=sweep):
+                    p, = self.convert('', f'<path d="M0 0 A96 96 0 0 {sweep} {x} {y}Z"/>')
+                    self.assertAlmostEqual(p._area, pi/2, delta=0.01)
+
     def test_em_dimensions(self):
         for font_size, width in (('', '12em'), ('font-size="24px"', '8em'),
                                  ('style="font-size:12pt"', '12em')):
