@@ -507,6 +507,21 @@ class testRelease(unittest.TestCase):
     convert = testViewport.convert
     box = '<rect width="96" height="96"/>'
 
+    def test_closed_relative_path_keeps_hole(self):
+        for rule in ('evenodd', 'nonzero'):
+            for y in (0.1, 1.1, 32.752, 33.752):
+                with self.subTest(y=y, rule=rule):
+                    d = f'M0 {y}h96v96h-96v-96z M24 {y+24}v48h48v-48z'
+                    obj, = self.convert('', f'<path d="{d}" fill-rule="{rule}"/>'
+                                        f'<line x1="48" y1="{y+48}" x2="120"/>')
+                    self.assertEqual(list(map(len, obj['surfaces'])), [5, 5])
+                    self.assertAlmostEqual(obj._area, 0.75)
+
+    def test_small_closing_edge_is_preserved(self):
+        obj, = self.convert('', '<path d="M0 0H96V96L0 .000000001Z"/>')
+        self.assertEqual(len(obj['surfaces'][0]), 5)
+        self.assertAlmostEqual(obj['surfaces'][0][-2][1] * 96, -1e-9, places=14)
+
     def test_slanted_semicircles(self):
         for degree in range(0, 360, 7):
             angle = radians(degree)

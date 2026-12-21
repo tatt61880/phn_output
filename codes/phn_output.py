@@ -1706,8 +1706,13 @@ def parse_path(elem, matrix, style): #{{{
                 elem.set('y2', vecs[1][1])
                 ret.append(parse_line(elem, matrix, style))
             else:
+                # A relative path can return to the start a few ulps away
+                # just before Z. Do not let the tiny closing edge flip a ring.
                 if vecs[-1] != vecs[0]:
                     vecs.append(vecs[0])
+                tolerance = 8 * sys.float_info.epsilon * max(map(abs, vecs))
+                if len(vecs) > 4 and abs(vecs[-2] - vecs[0]) <= tolerance:
+                    del vecs[-2]
                 vecs = solve_self_intersection(vecs)
                 vecs = [point.en_matrix(matrix) for point in vecs]
                 vecs_list.append(Vecs(vecs))
