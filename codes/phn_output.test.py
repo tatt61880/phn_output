@@ -2,7 +2,7 @@
 # vim: fileencoding=utf-8
 
 """
-Copyright (C) 2011 Tatt61880 (tatt61880@gmail.com, @tatt61880)
+Copyright (C) 2011-2026 tatt61880 (たっと)
 Last Modified: 2026/12/21.
 
 """

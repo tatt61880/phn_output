@@ -2,8 +2,8 @@
 # vim: fileencoding=utf-8
 
 """
-Copyright (C) 2011 Tatt61880 (tatt61880@gmail.com, @tatt61880)
-Last Modified: 2012/04/19 08:51:33.
+Copyright (C) 2011-2026 tatt61880 (たっと)
+Last Modified: 2026/12/21.
 """
 
 import re
