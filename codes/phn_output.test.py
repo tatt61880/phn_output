@@ -539,6 +539,13 @@ class testRelease(unittest.TestCase):
         self.assertAlmostEqual(b['color'][3], 0.2)
         self.assertAlmostEqual(spring['color'][3], 0.05)
 
+    def test_nested_viewbox(self):
+        p, = self.convert('width="4in" height="2in" viewBox="0 0 192 96"',
+            '<svg x="25%" y="25%" width="50%" height="50%" viewBox="0 0 8 8">'
+            '<rect width="100%" height="100%"/></svg>')
+        self.assertEqual(p['pos'], (2, -1))
+        self.assertEqual(p['size'], (1, 1))
+
     def test_edges_and_outside(self):
         for markup in (self.box, '<circle cx="48" cy="48" r="48"/>',
                        '<polygon points="0,0 96,0 96,96 0,96"/>'):

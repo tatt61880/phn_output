@@ -1940,22 +1940,35 @@ class SVGViewport:
     units = {'in': 1, 'cm': 2.54, 'mm': 25.4, 'q': 101.6, 'pt': 72, 'pc': 6}
     length_pattern = re.compile(r'([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)\s*([A-Za-z%]*)')
 
-    def __init__(self, root):
-        # Inkscape up to 0.91 used 90 px/in, including the bundled example.svg.
-        version = root.get('{http://www.inkscape.org/namespaces/inkscape}version', '')
-        legacy = re.match(r'^0\.(\d+)', version)
-        self.dpi = 90 if legacy and int(legacy.group(1)) < 92 else 96
+    def __init__(self, root, parent=None, em=None):
         self.width = self.height = None
         sx = sy = 1
         tx = ty = 0
-        has_css = any(el.tag in (XMLNS + 'style', XMLNS + 'link') for el in root.iter())
-        self.em = self.font_size(SVG_Style(root), None if has_css else 16)
-        width = self.dimension(root, 'width')
-        height = self.dimension(root, 'height')
+        if parent is None:
+            # Inkscape up to 0.91 used 90 px/in, including the bundled example.svg.
+            version = root.get('{http://www.inkscape.org/namespaces/inkscape}version', '')
+            legacy = re.match(r'^0\.(\d+)', version)
+            self.dpi = 90 if legacy and int(legacy.group(1)) < 92 else 96
+            has_css = any(el.tag in (XMLNS + 'style', XMLNS + 'link') for el in root.iter())
+            self.em = self.font_size(SVG_Style(root), None if has_css else 16)
+            width = self.dimension(root, 'width')
+            height = self.dimension(root, 'height')
+        else:
+            self.dpi = parent.dpi
+            self.em = em
+            tx = parent.length(root.get('x', '0'), 'x', em)
+            ty = parent.length(root.get('y', '0'), 'y', em)
+            width = parent.child_dimension(root, 'width', parent.width, em)
+            height = parent.child_dimension(root, 'height', parent.height, em)
+            if root.get('viewBox') and (width is None or height is None):
+                raise ValueError('Missing parent dimensions for nested viewBox')
+        self.width, self.height = width, height
         if root.get('viewBox'):
             x, y, w, h = map(float, re.split(r'[\s,]+', root.get('viewBox').strip()))
             if not all(map(isfinite, (x, y, w, h))) or w <= 0 or h <= 0:
                 raise ValueError('Invalid viewBox dimensions')
+            # Percentages refer to the viewBox, without the alignment margins.
+            self.width, self.height = w, h
             width = width or (height * w/h if height else w)
             height = height or width * h/w
             sx, sy = width/w, height/h
@@ -1963,21 +1976,23 @@ class SVGViewport:
             align = ratio[0] if ratio else 'xMidYMid'
             if align != 'none':
                 sx = sy = max(sx, sy) if 'slice' in ratio else min(sx, sy)
-                tx = (width - w*sx) * (0.5 if 'xMid' in align else 1 if 'xMax' in align else 0)
-                ty = (height - h*sy) * (0.5 if 'YMid' in align else 1 if 'YMax' in align else 0)
+                tx += (width - w*sx) * (0.5 if 'xMid' in align else 1 if 'xMax' in align else 0)
+                ty += (height - h*sy) * (0.5 if 'YMid' in align else 1 if 'YMax' in align else 0)
             tx -= x*sx
             ty -= y*sy
-        self.width = width/sx if width else None
-        self.height = height/sy if height else None
-        # One SVG inch corresponds to one Algodoo metre, with positive Y pointing up.
-        self.matrix = Matrix((sx/self.dpi, 0, 0, -sy/self.dpi, tx/self.dpi, -ty/self.dpi))
+        if parent is None:
+            # Convert to metres and flip Y just once, at the document root.
+            self.matrix = Matrix((sx/self.dpi, 0, 0, -sy/self.dpi, tx/self.dpi, -ty/self.dpi))
+        else:
+            self.matrix = Matrix((sx, 0, 0, sy, tx, ty))
 
-    def dimension(self, value):
-        if not value or value == 'auto' or value.strip().endswith('%'):
-            return None
-        length = self.length(value)
+    def child_dimension(self, elem, name, default, em):
+        value = elem.get(name, 'auto').strip()
+        if value == 'auto':
+            return default
+        length = self.length(value, name, em)
         if length <= 0:
-            raise ValueError('Invalid document dimension: ' + value)
+            raise ValueError('Invalid nested svg %s: %s' % (name, value))
         return length
 
     def font_size(self, style, inherited):
@@ -2059,12 +2074,24 @@ SHAPES = {
 }
 
 
-def _parse_svg(objects, elem, matrix, inherited, ids, viewport, references=()):
+def _parse_svg(objects, elem, matrix, inherited, ids, viewport, references=(),
+               is_root=False):
     own_style = SVG_Style(elem)
     if own_style.get('display') == 'none':
         return
     style = own_style.inherit(inherited)
-    matrix = matrix.combine(Transforms(elem.get('transform')).to_matrix())
+    nested = elem.tag == XMLNS + 'svg' and not is_root
+    if nested:
+        # Inkscape 1.4 ignores transform on nested svg elements. Transforms on
+        # the surrounding group and on use still apply to the entire viewport.
+        try:
+            viewport = SVGViewport(elem, viewport, viewport.em)
+        except ValueError as error:
+            warning('Skipping nested viewport: %s' % error)
+            return
+        matrix = matrix.combine(viewport.matrix)
+    else:
+        matrix = matrix.combine(Transforms(elem.get('transform')).to_matrix())
 
     # Definitions, clipping paths and markers do not draw their children directly.
     if elem.tag in (XMLNS + 'svg', XMLNS + 'g', XMLNS + 'a'):
@@ -2113,7 +2140,7 @@ def parse_svg(phun_objects, element, #{{{
     # With the default identity matrix callers get unscaled SVG coordinates.
     if matrix is None:
         matrix = viewport.matrix
-    _parse_svg(phun_objects, element, matrix, style, ids, viewport)
+    _parse_svg(phun_objects, element, matrix, style, ids, viewport, is_root=True)
     for (i, o) in enumerate(phun_objects):
         if isinstance(o, _PhunGeometry):
             o['geomID'] = i+1
