@@ -1405,37 +1405,38 @@ def elliptical_arc_to_path(p1, rx, ry, x_axis_rotation, large_arc_flag, sweep_fl
         sweep_flag = 1
 
     p_ = ((p1-p2)/2).rotate(-x_axis_rotation)
-    temp = p_[0]**2/rx**2 + p_[1]**2/ry**2
-    if temp > 1:
-        sqrt_temp = sqrt(temp)
-        rx *= sqrt_temp
-        ry *= sqrt_temp
-
-    try:
-        c_ = Vector((rx*p_[1]/ry, -ry*p_[0]/rx)) * sqrt(abs((rx*ry)**2-(rx*p_[1])**2-(ry*p_[0])**2)/((rx*p_[1])**2+(ry*p_[0])**2))
-    except:
+    scale = hypot(p_[0]/rx, p_[1]/ry)
+    if scale >= 1:
+        rx *= scale
+        ry *= scale
         c_ = Vector((0, 0))
+    elif scale:
+        c_ = Vector((rx*p_[1]/ry, -ry*p_[0]/rx)) * (sqrt(1 - scale*scale) / scale)
+    else:
+        return [p1, p2]
     if large_arc_flag == sweep_flag: c_ *= -1
 
     c = c_.rotate(x_axis_rotation) + (p1 + p2)/2
 
     temp1 = Vector((( p_[0] - c_[0])/rx, ( p_[1] - c_[1])/ry))
     temp2 = Vector(((-p_[0] - c_[0])/rx, (-p_[1] - c_[1])/ry))
-    theta1 = Vector((1, 0)).angle_between(temp1)
-    delta_theta = temp1.angle_between(temp2) % (2 * pi)
+    theta1 = atan2(temp1[1], temp1[0])
+    delta_theta = atan2(temp1[0]*temp2[1] - temp1[1]*temp2[0],
+                        temp1[0]*temp2[0] + temp1[1]*temp2[1])
     if sweep_flag == 0 and delta_theta > 0:
         delta_theta -= 2*pi
     elif sweep_flag == 1 and delta_theta < 0:
         delta_theta += 2*pi
 
-    ret = []
-    nodes = abs(int(delta_theta / arc_nodes_frequency))
-    if nodes == 0: nodes = 1
-    for i in range(0, nodes + 1):
-        theta = float(i) / nodes * delta_theta + theta1
-        p = Vector((rx*cos(theta), ry*sin(theta))).rotate(x_axis_rotation) + c
-        ret.append(p)
-    return reduce_nodes(ret)
+    # A shallow arc still encloses a region with its chord. Retain intermediate
+    # points even if every successive pair turns by less than ALLOWED_ANGLE.
+    nodes = max(4, int(abs(delta_theta) / arc_nodes_frequency))
+    ret = [p1]
+    for i in range(1, nodes):
+        theta = theta1 + (i/nodes) * delta_theta
+        ret.append(Vector((rx*cos(theta), ry*sin(theta))).rotate(x_axis_rotation) + c)
+    ret.append(p2)
+    return ret
 #}}}
 
 def intersection(p1, p2, p3, p4): #{{{

@@ -577,6 +577,14 @@ class testRelease(unittest.TestCase):
                 self.assertEqual(spring['geom0'], plane['geomID'])
                 self.assertEqual(hinge['geom0'], plane['geomID'])
 
+    def test_shallow_arc_has_area_and_supports_spring(self):
+        for r in (1000, 25000, 55000):
+            with self.subTest(r=r):
+                p, spring = self.convert('', f'<path d="M0 0 A{r} {r} 0 0 1 960 0Z"/>'
+                                         '<line x1="480" y1="-1" y2="96"/>')
+                self.assertGreater(p._area, 0)
+                self.assertEqual(spring['geom0'], p['geomID'])
+
     def test_slanted_semicircles(self):
         for degree in range(0, 360, 7):
             angle = radians(degree)
