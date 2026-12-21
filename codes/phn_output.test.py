@@ -540,6 +540,20 @@ class testRelease(unittest.TestCase):
             '<svg width="96" height="96"><ellipse rx="12"/>' + self.box + '</svg>')
         self.assertEqual(p['size'], (1, 1))
 
+    def test_filter_applies_to_group_only(self):
+        a, b, spring = self.convert('', '<g filter="url(#blur)">'
+                                    '<circle r="10"/><circle cx="96" r="10"/>'
+                                    '<line x2="96"/></g>')
+        self.assertEqual([type(a), type(b), type(spring)],
+                         [phn_output.Circle, phn_output.Circle, phn_output.Spring])
+        self.assertEqual((spring['geom0'], spring['geom1']), (1, 2))
+
+    def test_filter_on_circle_is_still_a_tracer(self):
+        objs = self.convert('', '<g style="filter:url(#blur)">'
+                            '<circle r="10" filter="inherit"/><circle r="10" filter="none"/>'
+                            '<circle r="10" style="filter:url(#a)"/></g>')
+        self.assertEqual(list(map(type, objs)), [phn_output.Pen, phn_output.Circle, phn_output.Pen])
+
     def test_slanted_semicircles(self):
         for degree in range(0, 360, 7):
             angle = radians(degree)

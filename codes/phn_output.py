@@ -641,6 +641,9 @@ class SVG_Style(dict):#{{{
     def inherit(self, inherited_style):
         parent = inherited_style or {}
         result = SVG_Style(parent)
+        # A filter operates on the composited group, not each of its children.
+        if self.get('filter') != 'inherit':
+            result.pop('filter', None)
         for key, value in self.items():
             if value in ('inherit', 'unset'):
                 continue
