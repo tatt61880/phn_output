@@ -6,6 +6,8 @@
   --blue: #15588a;
   --line: #cbd8e3;
   --wash: #eff5fa;
+
+  scroll-padding-block-start: 48px;
 }
 
 * {
@@ -47,7 +49,7 @@ a:hover {
 
 .skip-link {
   position: absolute;
-  z-index: 1;
+  z-index: 3;
   padding: 0.55rem 1rem;
   background: #ffffff;
   transform: translateY(-150%);
@@ -58,8 +60,11 @@ a:hover {
 }
 
 .site-header {
-  border-top: 4px solid var(--blue);
-  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding-block: 1px;
+  background: #c0cbff;
 }
 
 .header-inner,
@@ -73,11 +78,24 @@ a:hover {
 }
 
 .header-inner {
-  column-gap: 2.5rem;
-  min-height: 4rem;
+  column-gap: 1.25rem;
+  min-height: 40px;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+.brand img {
+  flex: none;
+  image-rendering: pixelated;
 }
 
 .brand {
+  display: flex;
+  gap: 6px;
+  align-items: center;
   font:
     700 1.25rem/1.4 ui-monospace,
     Consolas,
@@ -87,7 +105,7 @@ a:hover {
 }
 
 .site-nav {
-  gap: 1.25rem;
+  gap: 1rem;
   align-self: stretch;
 }
 
@@ -95,14 +113,15 @@ a:hover {
   display: flex;
   align-items: center;
   align-self: stretch;
-  padding-block: 0.5rem;
-  color: var(--muted);
+  min-height: 40px;
+  padding-block: 2px 0;
+  color: var(--ink);
   text-decoration: none;
   border-bottom: 3px solid transparent;
 }
 
 .site-nav :is([aria-current], :hover) {
-  color: var(--blue);
+  color: #000055;
   border-bottom-color: currentcolor;
 }
 
@@ -113,7 +132,8 @@ a:hover {
 }
 
 .languages a {
-  padding-block: 0.4rem;
+  padding-block: 0.3rem;
+  color: #104c88;
 }
 
 main {
@@ -149,11 +169,6 @@ h2 {
 p + p,
 h1 + p {
   margin-top: 0.6rem;
-}
-
-img {
-  max-width: 100%;
-  height: auto;
 }
 
 .intro {
@@ -428,6 +443,31 @@ kbd {
 }
 
 @media (width <= 48rem) {
+  :root {
+    scroll-padding-block-start: 88px;
+  }
+
+  .header-inner {
+    gap: 0 6px;
+  }
+
+  .brand {
+    font-size: min(1.15rem, 4.8vw);
+  }
+
+  .languages {
+    gap: 4px;
+    font-size: min(0.875rem, 4vw);
+  }
+
+  .site-nav {
+    gap: 0.5rem;
+    justify-content: space-between;
+    order: 1;
+    width: 100%;
+    font-size: min(1rem, 4.3vw);
+  }
+
   .intro,
   .guide-links {
     grid-template-columns: 1fr;
@@ -498,16 +538,6 @@ kbd {
 @media (width <= 38rem) {
   .container {
     width: calc(100% - 2rem);
-  }
-
-  .header-inner {
-    gap: 0 1rem;
-    padding-top: 0.5rem;
-  }
-
-  .site-nav {
-    order: 1;
-    width: 100%;
   }
 
   .paths {
