@@ -31,3 +31,7 @@ Python 3.12で動作を確認しています。テストが失敗すると終了
 - [codes/](codes/) で `python3.12 zip_this_project.py` を実行すると、変換本体の `__version__` と日時を使った名前でZIPが作られます。作例を更新した場合は、先に `example.phn` も作り直します。
 - 公開するZIPは [zip/](zip/) に置きます。日本語版の `index.html` と `changes.html`、英語版の `index_en.html` と `changes_en.html` のリンクと版数を更新します。図形の対応表は `specification.html` と `specification_en.html` にあります。
 - ルートの `make` は必要に応じて `npm ci` を実行し、案内ページのHTMLを検証してCSSを自動修正・整形します。Pythonのテストは別途実行してください。
+
+## 作者欄のロゴ
+
+[X](https://about.x.com/ja/who-we-are/brand-toolkit)、[Bluesky](https://bsky.social/about/support/icons)、[GitHub](https://brand.github.com/foundations/logo) のロゴの権利は各社に帰属します。

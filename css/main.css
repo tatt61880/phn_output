@@ -69,9 +69,7 @@ a:hover {
 
 .header-inner,
 .site-nav,
-.languages,
-.site-footer,
-.site-footer > div {
+.languages {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -275,8 +273,7 @@ h1 + p {
   content: '→' / '';
 }
 
-.guide-links span,
-.site-footer {
+.guide-links span {
   font-size: 0.9rem;
   color: var(--muted);
 }
@@ -432,14 +429,112 @@ kbd {
 }
 
 .site-footer {
-  gap: 0.5rem 1.5rem;
-  justify-content: space-between;
   padding-block: 1.25rem;
   border-top: 1px solid var(--line);
 }
 
-.site-footer > div {
-  gap: 1rem;
+.site-footer > p {
+  display: inline-block;
+  margin-inline: 1rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.author-heading {
+  padding: 6px 10px;
+  margin: 0;
+  font-size: 1.1rem;
+  color: #000055;
+  background-color: #e8edff;
+  border: 0;
+}
+
+.profile {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.375em 1em;
+  align-items: center;
+  margin: 10px 1em;
+  overflow-wrap: anywhere;
+}
+
+.profile-icon {
+  grid-row: span 2;
+  height: auto;
+}
+
+.profile-name {
+  margin: 0;
+  font-weight: bold;
+}
+
+.profile-links {
+  padding: 0;
+  margin: 0;
+  line-height: 1.5;
+  list-style: none;
+}
+
+/* 2つ目以降のリンクは、折り返してもアカウント名の左端にそろえる。 */
+.site-footer .profile-links li {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.8em;
+  align-items: center;
+  padding-inline-start: 2em;
+}
+
+.profile-links .account {
+  gap: 0;
+  max-width: calc(100% + 2em);
+  min-height: 2.25em;
+  margin-inline-start: -2em;
+}
+
+.profile-links .account::after {
+  margin-inline-start: 0.2em;
+}
+
+.profile-links img {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  margin-inline-end: 1em;
+  object-fit: contain;
+}
+
+@media (width <= 42em) {
+  .profile-icon {
+    grid-row: auto;
+  }
+
+  .profile-links {
+    grid-column: 1 / -1;
+  }
+}
+
+.site-footer a {
+  display: inline-flex;
+  gap: 0.2em;
+  align-items: center;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.site-footer a::after {
+  content: '↗';
+}
+
+@supports (mask: none) {
+  .site-footer a::after {
+    flex: none;
+    width: 1em;
+    height: 1em;
+    content: '';
+    background-color: currentcolor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M12.5 9v5.5h-11v-11H7m0 5.5 7.5-7.5m-5.5 0h5.5V7' fill='none' stroke='black' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+  }
 }
 
 @media (width <= 48rem) {
