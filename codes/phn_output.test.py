@@ -610,6 +610,17 @@ class testRelease(unittest.TestCase):
                     self.assertEqual(phn_output.SVG_Path(d + flags + sep + end + 'Z'), expected)
         self.assertFalse(phn_output.SVG_Path('M0 0 A1 1 0 2 1 2 2'))
 
+    def test_self_intersecting_stars(self):
+        for count, step in ((5, 2), (7, 3), (9, 4), (11, 5), (13, 6)):
+            angles = [i * step * 2*pi/count for i in range(count)]
+            d = 'M' + ' '.join(f'{96+84*cos(a):.3f} {96+84*sin(a):.3f}' for a in angles) + 'Z'
+            for rule in ('evenodd', 'nonzero'):
+                with self.subTest(count=count, rule=rule):
+                    star, *spring = self.convert('', f'<path d="{d}" fill-rule="{rule}"/>'
+                                                '<line x1="96" y1="96" x2="211"/>')
+                    self.assertGreater(star._area, 0)
+                    self.assertEqual(bool(spring), rule == 'nonzero' or step % 2 == 1)
+
     def test_em_dimensions(self):
         for font_size, width in (('', '12em'), ('font-size="24px"', '8em'),
                                  ('style="font-size:12pt"', '12em')):

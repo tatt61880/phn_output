@@ -1621,6 +1621,86 @@ def parse_text(elem, matrix, style): # {{{
     return None
 # }}}
 
+def _left_winding(edges, index, point):
+    # At the midpoint of a split edge, the winding number increases by
+    # one from right to left. Ignore the edge itself when casting the ray.
+    a, b = edges[index]
+    horizontal = abs(a[1]-b[1]) < abs(a[0]-b[0])
+
+    def coordinates(p):
+        return (-p[1], p[0]) if horizontal else p
+
+    x, y = coordinates(point)
+    winding = 1 if coordinates(a)[1] < coordinates(b)[1] else 0
+    for i, (start, end) in enumerate(edges):
+        if i == index:
+            continue
+        x0, y0 = coordinates(start)
+        x1, y1 = coordinates(end)
+        if (y0 <= y < y1 or y1 <= y < y0) and x0 + (y-y0)*(x1-x0)/(y1-y0) > x:
+            winding += 1 if y1 > y0 else -1
+    return winding
+
+
+def filled_contours(points, fill_rule):
+    # Split the outline at proper intersections. Edges between two filled
+    # regions are not boundaries, even when their winding numbers differ.
+    edges = list(zip(points, points[1:]))
+    cuts = {}
+    for i, (a, b) in enumerate(edges):
+        for j in range(i+2, len(edges)):
+            if i == 0 and j == len(edges)-1:
+                continue
+            c, d = edges[j]
+            p = intersection(a, b, c, d)
+            if p is None:
+                continue
+            if p in (a, b, c, d):
+                # Retain the existing solver for shared vertices.
+                return [solve_self_intersection(points)]
+            cuts.setdefault(i, []).append(p)
+            cuts.setdefault(j, []).append(p)
+    if not cuts:
+        return [points]
+
+    # Orient the resulting borders with the filled side on the left.
+    outgoing = {}
+    for i, (a, b) in enumerate(edges):
+        split = [a] + sorted(cuts.get(i, ()), key=lambda p: abs(p-a)) + [b]
+        for start, end in zip(split, split[1:]):
+            if start == end:
+                continue
+            left = _left_winding(edges, i, (start+end)/2)
+            if fill_rule == 'evenodd':
+                left %= 2
+            if left == 0:
+                start, end = end, start
+            elif left != 1:
+                continue
+            outgoing.setdefault(start, []).append(end)
+
+    # Walk each connected boundary as one Euler circuit. A star with
+    # touching points must remain one body, not separate movable triangles.
+    contours = []
+    while outgoing:
+        stack = [next(iter(outgoing))]
+        ring = []
+        while stack:
+            vertex = stack[-1]
+            choices = outgoing.get(vertex)
+            if choices:
+                stack.append(choices.pop())
+                if not choices:
+                    del outgoing[vertex]
+            else:
+                ring.append(stack.pop())
+        if ring[-1] != ring[0]:
+            warning('Ambiguous path intersection. Using the evenodd rule.')
+            return [solve_self_intersection(points)]
+        contours.append(ring[::-1])
+    return contours
+
+
 def compound_surfaces(rings, fill_rule):
     # For non-intersecting rings the depth is the number of enclosing contours.
     # Keep the input order at equal depth, even if a hole was drawn before its outline.
@@ -1722,9 +1802,8 @@ def parse_path(elem, matrix, style): #{{{
                 tolerance = 8 * sys.float_info.epsilon * max(map(abs, vecs))
                 if len(vecs) > 4 and abs(vecs[-2] - vecs[0]) <= tolerance:
                     del vecs[-2]
-                vecs = solve_self_intersection(vecs)
-                vecs = [point.en_matrix(matrix) for point in vecs]
-                vecs_list.append(Vecs(vecs))
+                for ring in filled_contours(vecs, style.get('fill-rule', 'nonzero')):
+                    vecs_list.append(Vecs(point.en_matrix(matrix) for point in ring))
 #}}}2
 
     color, drawBorder = style.getcolor_and_drawborder()
