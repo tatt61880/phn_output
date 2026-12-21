@@ -904,7 +904,15 @@ class SVG_Path(list): #{{{
                 if not tokens or tokens[0][0] != _D_TOKEN.NUMBER_REGEX:
                     warning("Strange path.")
                     return []
-                sequence.append(float(tokens[0][1]))
+                value = tokens[0][1]
+                try:
+                    number = float(value)
+                    if not isfinite(number):
+                        raise ValueError
+                except ValueError:
+                    warning('Invalid path coordinate: ' + value)
+                    return []
+                sequence.append(number)
                 del tokens[0]
             last_command=command
             
@@ -1737,13 +1745,26 @@ def parse_path(elem, matrix, style): #{{{
         return ret
     #}}}2
 #}}}1
+def points_attribute(elem, minimum):
+    values = re.split(r'[\s,]+', elem.get('points', '').strip())
+    points = [float(i) for i in values if i]
+    if (len(points) % 2 or not all(map(isfinite, points))
+            or len(set(zip(points[::2], points[1::2]))) < minimum):
+        raise ValueError('Insufficient or invalid points')
+    return points
+
+
+def polygon_from_path(d, matrix, style):
+    shapes = parse_path(Element(XMLNS + 'path', {'d': d}), matrix, style)
+    if not shapes or not isinstance(shapes[0], Polygon):
+        raise ValueError('Degenerate outline')
+    return shapes[0]
+
+
 def parse_polygon(elem, matrix, style): #{{{
     '''Convert polygon into Polygon'''
-    points = elem.get('points', 0)
-    d = "M" + points + "Z"
-    elem.set('d', d)
-
-    return parse_path(elem, matrix, style)[0]
+    points = points_attribute(elem, 3)
+    return polygon_from_path('M' + ' '.join(map(str, points)) + 'Z', matrix, style)
 #}}}
 def parse_rect(elem, matrix, style): #{{{
     x = float(elem.get('x', 0))
@@ -1759,17 +1780,16 @@ def parse_rect(elem, matrix, style): #{{{
     if rx > 0 and ry > 0:
         width2 = width - 2*rx
         height2 = height - 2*ry
-        d  = "m %lf,%lf " % ((x+rx), y);
-        d += "l %lf,0 " %  width2;
-        d += "a %lf,%lf 0, 0,1 %lf,%lf"  % (rx,ry,  rx, ry);
-        d += "l 0,%lf " %  height2;
-        d += "a %lf,%lf 0, 0,1 %lf,%lf"  % (rx,ry, -rx, ry);
-        d += "l %lf,0 " % -width2;
-        d += "a %lf,%lf 0, 0,1 %lf,%lf"  % (rx,ry, -rx,-ry);
-        d += "l 0,%lf " % -height2;
-        d += "a %lf,%lf 0, 0,1 %lf,%lf"  % (rx,ry,  rx,-ry);
-        elem.set('d', d)
-        return parse_path(elem, matrix, style)[0]
+        d  = "m %.17g,%.17g " % ((x+rx), y);
+        d += "l %.17g,0 " %  width2;
+        d += "a %.17g,%.17g 0, 0,1 %.17g,%.17g"  % (rx,ry,  rx, ry);
+        d += "l 0,%.17g " %  height2;
+        d += "a %.17g,%.17g 0, 0,1 %.17g,%.17g"  % (rx,ry, -rx, ry);
+        d += "l %.17g,0 " % -width2;
+        d += "a %.17g,%.17g 0, 0,1 %.17g,%.17g"  % (rx,ry, -rx,-ry);
+        d += "l 0,%.17g " % -height2;
+        d += "a %.17g,%.17g 0, 0,1 %.17g,%.17g"  % (rx,ry,  rx,-ry);
+        return polygon_from_path(d, matrix, style)
 
     if matrix[0]*matrix[2] != -matrix[1]*matrix[3]:
         # Parallelogram -> parse as path
@@ -1777,9 +1797,8 @@ def parse_rect(elem, matrix, style): #{{{
         p1x, p1y = x+width, y
         p2x, p2y = x+width, y+height
         p3x, p3y = x,       y+height
-        d = "M %lf,%lf %lf,%lf %lf,%lf %lf,%lf z" % (p0x, p0y, p1x, p1y, p2x, p2y, p3x, p3y)
-        elem.set('d', d)
-        return parse_path(elem, matrix, style)[0]
+        d = "M %.17g,%.17g %.17g,%.17g %.17g,%.17g %.17g,%.17g z" % (p0x, p0y, p1x, p1y, p2x, p2y, p3x, p3y)
+        return polygon_from_path(d, matrix, style)
 
     pos = Vector([x+width/2., y+height/2.]).en_matrix(matrix)
     size = Vector([abs(Vector([x+width, y]).en_matrix(matrix) - Vector([x,y]).en_matrix(matrix)),
@@ -1811,17 +1830,19 @@ def parse_ellipse(elem, matrix, style):#{{{
 
 
 def ellipse_polygon(cx, cy, rx, ry, matrix, style):
-    d  = "m %lf,%lf" % (cx,cy-ry);
-    d += "a %lf,%lf 0, 0,1 %lf,%lf"  % (rx,ry,  rx, ry);
-    d += "a %lf,%lf 0, 0,1 %lf,%lf"  % (rx,ry, -rx, ry);
-    d += "a %lf,%lf 0, 0,1 %lf,%lf"  % (rx,ry, -rx,-ry);
-    d += "a %lf,%lf 0, 0,1 %lf,%lf"  % (rx,ry,  rx,-ry);
-    return parse_path(Element(XMLNS + 'path', {'d': d}), matrix, style)[0]
+    d  = "m %.17g,%.17g" % (cx,cy-ry);
+    d += "a %.17g,%.17g 0, 0,1 %.17g,%.17g"  % (rx,ry,  rx, ry);
+    d += "a %.17g,%.17g 0, 0,1 %.17g,%.17g"  % (rx,ry, -rx, ry);
+    d += "a %.17g,%.17g 0, 0,1 %.17g,%.17g"  % (rx,ry, -rx,-ry);
+    d += "a %.17g,%.17g 0, 0,1 %.17g,%.17g"  % (rx,ry,  rx,-ry);
+    return polygon_from_path(d, matrix, style)
 #}}}
 def parse_circle(elem, matrix, style): #{{{
     cx = float(elem.get('cx', 0))
     cy = float(elem.get('cy', 0))
     r = float(elem.get('r'))
+    if r <= 0 or not all(map(isfinite, (cx, cy, r))):
+        raise ValueError('Invalid circle')
 
     if not matrix.preserves_circles():
         return ellipse_polygon(cx, cy, r, r, matrix, style)
@@ -1883,6 +1904,8 @@ def parse_line(elem, matrix, style): #{{{
     y2 = float(elem.get('y2', 0))
     pos1 = Vector([x1,y1]).en_matrix(matrix)
     pos2 = Vector([x2,y2]).en_matrix(matrix)
+    if pos1 == pos2:
+        raise ValueError('Zero-length line')
 
     if 'marker-end' in style and style['marker-end'] != 'none':
         direction = pos2-pos1
@@ -1916,11 +1939,9 @@ def parse_polyline(elem, matrix, style): #{{{
     '''Convert polyline into Plane'''
     color, drawBorder = style.getcolor_and_drawborder()
 
-    points = elem.get('points', 0)
-    match_=re.search(r'([^, ]*)[, ]*([^, ]*)[, ]*([^, ]*)[, ]*([^, ]*)[, ]*$', points)
-
-    x0, y0 = float(match_.group(1)), float(match_.group(2))
-    x1, y1 = float(match_.group(3)), float(match_.group(4))
+    x0, y0, x1, y1 = points_attribute(elem, 2)[-4:]
+    if x0 == x1 and y0 == y1:
+        raise ValueError('Missing plane direction')
     pos = Vector([x0,y0]).en_matrix(matrix)
     pos_end = Vector([x1,y1]).en_matrix(matrix)
     direction = pos_end - pos
@@ -2059,12 +2080,19 @@ class SVGViewport:
 
     def shape(self, elem):
         shape = Element(elem.tag, elem.attrib)
+        tag = shape.tag[len(XMLNS):]
         for name in ('x', 'y', 'width', 'height', 'x1', 'x2', 'y1', 'y2', 'cx', 'cy', 'r', 'rx', 'ry'):
             if name in shape.attrib:
                 if name in ('rx', 'ry') and shape.get(name) == 'auto':
                     del shape.attrib[name]
                 else:
                     shape.set(name, self.length(shape.get(name), name))
+
+        # These shapes require strictly positive dimensions to render.
+        required = {'rect': ('width', 'height'), 'circle': ('r',), 'ellipse': ('rx', 'ry')}
+        for name in required.get(tag, ()):
+            if shape.get(name, 0) <= 0:
+                raise ValueError('Missing or nonpositive %s' % name)
         return shape
 
 
@@ -2123,13 +2151,19 @@ def _parse_svg(objects, elem, matrix, inherited, ids, viewport, references=(),
             return
         try:
             shape = viewport.shape(elem)
-        except ValueError as error:
-            warning(error)
+            if elem.tag == XMLNS + 'path':
+                shapes = parse_path(shape, matrix, style)
+            else:
+                shapes = [SHAPES[elem.tag](shape, matrix, style)]
+            if not shapes and not shape.get('d', '').strip():
+                raise ValueError('Empty path')
+            if any(isinstance(o, Polygon) and (not isfinite(o._area) or o._area <= 0)
+                   for o in shapes):
+                raise ValueError('Invalid polygon area')
+        except (ValueError, OverflowError, ZeroDivisionError) as error:
+            warning('Skipping %s: %s' % (elem.get('id', elem.tag[len(XMLNS):]), error))
             return
-        if elem.tag == XMLNS + 'path':
-            objects.extend(parse_path(shape, matrix, style))
-        elif elem.tag in SHAPES:
-            objects.append(SHAPES[elem.tag](shape, matrix, style))
+        objects.extend(shapes)
 
 
 def parse_svg(phun_objects, element, #{{{

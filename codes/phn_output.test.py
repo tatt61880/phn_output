@@ -522,6 +522,24 @@ class testRelease(unittest.TestCase):
         self.assertEqual(len(obj['surfaces'][0]), 5)
         self.assertAlmostEqual(obj['surfaces'][0][-2][1] * 96, -1e-9, places=14)
 
+    def test_invalid_elements_do_not_discard_valid_siblings(self):
+        invalid = ('<circle/>', '<circle r="0"/>', '<rect height="2"/>',
+                   '<rect width="2" height="-1"/>', '<ellipse rx="5"/>',
+                   '<polyline/>', '<polyline points="0,0 1,1 1,1"/>', '<line/>',
+                   '<polygon points=""/>', '<polygon points="0,0 1,1"/>',
+                   '<polygon points="0,0 1,1 2,2"/>', '<polygon points="1 2 3"/>',
+                   '<path/>', '<path d="M0 0 L1e9999 1"/>', '<circle r="1e999"/>')
+        with patch.object(phn_output, 'warning') as warning:
+            objs = self.convert('', self.box + ''.join(invalid) + '<circle r="48"/>')
+        self.assertEqual([type(o) for o in objs], [phn_output.Box, phn_output.Circle])
+        self.assertGreaterEqual(warning.call_count, len(invalid))
+
+    def test_invalid_clone_and_nested_shape(self):
+        p, = self.convert('xmlns:xlink="http://www.w3.org/1999/xlink"',
+            '<defs><circle id="broken"/></defs><use xlink:href="#broken"/>'
+            '<svg width="96" height="96"><ellipse rx="12"/>' + self.box + '</svg>')
+        self.assertEqual(p['size'], (1, 1))
+
     def test_slanted_semicircles(self):
         for degree in range(0, 360, 7):
             angle = radians(degree)
