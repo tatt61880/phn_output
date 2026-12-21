@@ -1204,6 +1204,11 @@ class Plane(_PhunGeometry): #{{{1
     default.update({
             })
 
+    def attachment_hit(self, point):
+        # Negative local X is the solid half-plane. Its rim is an edge too.
+        x, y = self.getrelpos(point)
+        return self._classify_clearance(point, hypot(x, y), -x)
+
     def is_include(self, point): #{{{
         pos = self['pos']
         point_rotated = pos + (point-pos).rotate(self['angle'])

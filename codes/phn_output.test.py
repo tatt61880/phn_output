@@ -564,6 +564,19 @@ class testRelease(unittest.TestCase):
                     self.assertEqual(phn_output.Transforms(f'{transform} ( {arg})').to_matrix(),
                                      expected)
 
+    def test_plane_contacts(self):
+        for angle in range(360):
+            with self.subTest(angle=angle):
+                plane, spring, hinge = self.convert('', f'<g transform="rotate({angle})">'
+                    '<polyline points="0,0 50,0 0,-10 -50,0 0,0 0,20"/>'
+                    '<line x1="24" y2="100"/><line x1="24" y1="1e-6" y2="100"/>'
+                    '<circle cx="-24" r="1" marker-mid="url(#h)"/>'
+                    '<circle cx="-24" cy="1e-6" r="1" marker-mid="url(#h)"/></g>')
+                self.assertIsInstance(spring, phn_output.Spring)
+                self.assertIsInstance(hinge, phn_output.Hinge)
+                self.assertEqual(spring['geom0'], plane['geomID'])
+                self.assertEqual(hinge['geom0'], plane['geomID'])
+
     def test_slanted_semicircles(self):
         for degree in range(0, 360, 7):
             angle = radians(degree)
