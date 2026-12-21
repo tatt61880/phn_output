@@ -35,6 +35,7 @@
     <p>Release summaries and downloads. The <a lang="ja" href="./changes.html">日本語</a> archive contains the full historical notes.</p>
 
     <nav class="jump-links" aria-label="Versions">
+      <a href="#v0_2_0">v0.2.0</a>
       <a href="#v0_1_0">v0.1.0</a>
       <a href="#v0_0_6">v0.0.6</a>
       <a href="#v0_0_5">v0.0.5</a>
@@ -45,6 +46,22 @@
       <a href="#v0_0_2">v0.0.2</a>
       <a href="#v0_01">v0.01</a>
     </nav>
+
+    <section class="release" id="v0_2_0">
+      <div class="release-heading">
+        <h2>v0.2.0</h2>
+        <time datetime="2026-12-21">2026-12-21</time>
+        <a href="./zip/phn_output_v0.2.0_2026_12_21_23_41.zip" download aria-label="Download v0.2.0 ZIP">Download ZIP</a>
+      </div>
+      <ul class="notes">
+        <li>For documents from Inkscape 0.92 or later and SVGs without an Inkscape version, the default scale has changed from 90 px per meter in v0.1.0 to 96 px per meter. A 96 px wide object now measures 1 m instead of about 1.067 m. Documents marked as Inkscape 0.91 or earlier still use 90 px per meter.</li>
+        <li>Export nested SVGs and local clones of symbols with their viewBox, units and alignment. Resolve em lengths on documents and shapes.</li>
+        <li>Respect hidden groups, opacity percentages, inherited colors and currentColor. A filter on a group no longer turns its circles into tracers.</li>
+        <li>Keep holes in outlined text and preserve shallow and compactly written arcs. Handle self-intersecting stars according to their fill rule.</li>
+        <li>Keep springs and hinges on edges, including planes. Keep rotated rectangles as boxes when their sides are perpendicular.</li>
+        <li>Skip invalid shapes with a warning. Regenerated example.phn from the bundled SVG.</li>
+      </ul>
+    </section>
 
     <section class="release" id="v0_1_0">
       <div class="release-heading">

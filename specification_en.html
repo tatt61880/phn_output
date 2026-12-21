@@ -91,7 +91,7 @@
           <th scope="row">Scale</th>
           <td>1 inch (in)</td>
           <td>1 meter (m)</td>
-          <td>One inch in Inkscape corresponds to one meter in Algodoo. For a drawing with the scale already set up, start with a copy of <code>example.svg</code>. Toggle the grid with <b>View → Grid</b> (<kbd>#</kbd>).</td>
+          <td>One inch in Inkscape corresponds to one meter in Algodoo. For documents from Inkscape 0.92 or later and SVGs without an Inkscape version, the default scale has changed from 90 px per meter in v0.1.0 to 96 px per meter. A 96 px wide object now measures 1 m instead of about 1.067 m. Documents marked as Inkscape 0.91 or earlier still use 90 px per meter. For a drawing with the scale already set up, start with a copy of <code>example.svg</code>. Toggle the grid with <b>View → Grid</b> (<kbd>#</kbd>).</td>
         </tr>
         <tr id="circle">
           <th scope="row">Circle</th>
@@ -193,7 +193,7 @@
           <th scope="row">Tracer</th>
           <td><img src="./images/specification/svg_tracer.png" width="150" height="150" loading="lazy" alt="Tracer in Inkscape"></td>
           <td><img src="./images/specification/algodoo_tracer.png" width="150" height="150" loading="lazy" alt="Tracer in Algodoo"></td>
-          <td>A circle with a <code>filter</code> attribute becomes a tracer. Any filter works, including blur.</td>
+          <td>A filter applied directly to a circle makes it a tracer. A group filter alone does not. Any filter works, including blur.</td>
         </tr>
         <tr id="laser-pen">
           <th scope="row">Laser pen</th>
@@ -212,11 +212,15 @@
 
     <h2 id="conversion">Conversion notes</h2>
     <ul>
+      <li>Use <code>display="none"</code> to omit a whole group. A child can override <code>visibility="hidden"</code> or <code>collapse</code> with <code>visible</code>. Zero opacity still produces a transparent object. Group opacity multiplies each child’s opacity.</li>
+      <li>Use presentation attributes or inline styles. Stylesheets and clipping are unsupported. For <code>em</code> lengths, the default font size is 16 px in a standalone drawing. If the size cannot be resolved, specify an absolute <code>font-size</code> or use px or mm. For precise page dimensions in Inkscape, set the document width and height in px or mm.</li>
       <li>A local <code>use</code> can reference a group, <code>symbol</code> or <code>svg</code>. For a viewport with a <code>viewBox</code>, set the width and height on the clone or its target if the parent size is unknown. To transform a nested SVG, transform its enclosing group.</li>
+      <li>For overlapping objects, springs and hinges prefer the interior over an edge, then the frontmost object. A hole’s rim counts as an edge. Its interior is empty.</li>
+      <li>Single paths such as stars can use <code>nonzero</code> or <code>evenodd</code>. Avoid overlapping segments and intersecting compound paths. Convert text to paths first.</li>
     </ul>
 
     <h2 id="disclaimer">Disclaimer</h2>
-    <p>This extension was tested with Inkscape 1.0.0. The ZIP archive includes the source files.</p>
+    <p>The sample was exported with Inkscape 1.4 from the command line. The ZIP archive includes the source files.</p>
     <p>The software is provided without warranty. Use it at your own risk.</p>
     <p class="back-link"><a href="#contents">Back to specification</a></p>
   </main>

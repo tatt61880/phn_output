@@ -33,6 +33,7 @@
     <h1>更新履歴</h1>
 
     <nav class="jump-links" aria-label="バージョン一覧">
+      <a href="#v0_2_0">v0.2.0</a>
       <a href="#v0_1_0">v0.1.0</a>
       <a href="#v0_0_6">v0.0.6</a>
       <a href="#v0_0_5">v0.0.5</a>
@@ -43,6 +44,22 @@
       <a href="#v0_0_2">v0.0.2</a>
       <a href="#v0_01">v0.01</a>
     </nav>
+
+    <section class="release" id="v0_2_0">
+      <div class="release-heading">
+        <h2>v0.2.0</h2>
+        <time datetime="2026-12-21">2026-12-21</time>
+        <a href="./zip/phn_output_v0.2.0_2026_12_21_23_41.zip" download aria-label="v0.2.0のZIPをダウンロード">ZIPを入手</a>
+      </div>
+      <ul class="notes">
+        <li>Inkscape 0.92以降の文書とInkscapeのバージョン情報がないSVGでは、標準の縮尺を90px＝1m（v0.1.0）から96px＝1mに変更しました。たとえば、幅96pxの図形は約1.067mから1mになります。Inkscape 0.91以前の文書は従来どおり90px＝1mです。</li>
+        <li>入れ子のSVGやシンボルのクローンで、viewBoxと配置を反映します。文書や図形の寸法をemで指定できます。</li>
+        <li>非表示のグループ、不透明度の百分率、色の継承とcurrentColorに対応しました。グループ全体をぼかしても円はトレーサーになりません。</li>
+        <li>パス化した文字の穴や浅い円弧の欠落を修正しました。円弧の省略記法や、自己交差する星形の塗り規則にも対応しました。</li>
+        <li>平面や図形の縁に置いたバネとヒンジが外れる問題を修正しました。変形後も直角を保つ長方形はボックスとして出力します。</li>
+        <li>寸法や点が不足した図形は警告を出してスキップします。作例のexample.phnも再生成しました。</li>
+      </ul>
+    </section>
 
     <section class="release" id="v0_1_0">
       <div class="release-heading">

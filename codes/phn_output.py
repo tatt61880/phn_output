@@ -5,15 +5,15 @@
 phn_output.py (Inkscape extension)
 https://github.com/tatt61880/phn_output
 
-Copyright (C) 2011-2020 tatt61880 (たっと)
-Last Modified: 2020/05/12 03:32:16.
+Copyright (C) 2011-2026 tatt61880 (たっと)
+Last Modified: 2026/12/21.
 """
 
 #TODO Solve intersection of compound path
 #TODO Scene.Camera support
 #TODO Texture support
 
-__version__ = '0.1.0'
+__version__ = '0.2.0'
 
 import sys
 import re
