@@ -554,6 +554,16 @@ class testRelease(unittest.TestCase):
                             '<circle r="10" style="filter:url(#a)"/></g>')
         self.assertEqual(list(map(type, objs)), [phn_output.Pen, phn_output.Circle, phn_output.Pen])
 
+    def test_spaces_around_transform_arguments(self):
+        for name, args in (('translate', '48 0'), ('scale', '3, 2'), ('rotate', '30 2 4'),
+                           ('matrix', '1 0 0 1 -1 4'), ('skewX', '20'), ('skewY', '-15')):
+            transform = f'translate(12 0) {name}'
+            expected = phn_output.Transforms(f'{transform}({args})').to_matrix()
+            for arg in (' ' + args, args + ' ', '\t' + args + '\n'):
+                with self.subTest(name=name, arg=arg):
+                    self.assertEqual(phn_output.Transforms(f'{transform} ( {arg})').to_matrix(),
+                                     expected)
+
     def test_slanted_semicircles(self):
         for degree in range(0, 360, 7):
             angle = radians(degree)

@@ -139,40 +139,22 @@ class Transforms(list):#{{{
         return Matrix(matrix)
 
     def __init__(self, transforms_notation):
-        if(isinstance(transforms_notation, str)):
-            if re.match(r'^ *(\w+ *\(.*?\)( +,? *|, *))*\w+ *\(.*?\) *$',
-                        transforms_notation):
-                transforms = re.findall(r'\w+ *\(.*?\)',
-                                        transforms_notation)
-                ret = []
-                if transforms:
-                    try:
-                        for transform in transforms:
-                            match_ = re.search(r'(\w+) *\((.*)\)', transform)
-                            transform_type = match_.group(1)
-                            try:
-                                params = [float(param) for param in re.split(r' +,? *|, *', match_.group(2))]
-                            except:
-                                warning("Strange transform - <%s>." %
-                                         transform)
-                                return None
-                            ret.append([transform_type, params])
-                    except:
-                        warning("ValueError for transform - <%s>." %
-                                 transforms_notation)
-                self= list.__init__(self, ret)
-            else:
-                warning("ValueError for transform - <%s>." %
-                         transforms_notation)
-        elif(isinstance(transforms_notation, list)):
-            self= list.__init__(self, transforms_notation)
-        elif transforms_notation is None:
-            return None
-        else:
-            warning(type(transforms_notation))
-            warning("ValueError for transform - <%s>." %
-                     transforms_notation)
-            return None
+        if isinstance(transforms_notation, list):
+            super().__init__(transforms_notation)
+            return
+        if not transforms_notation:
+            return
+        for match in re.finditer(r'(\w+)\s*\(([^()]*)\)', transforms_notation):
+            try:
+                params = [float(x) for x in re.split(r'\s*,\s*|\s+', match[2].strip())]
+                if not all(map(isfinite, params)):
+                    raise ValueError
+            except ValueError:
+                warning("Invalid transform: " + match[0])
+                break
+            self.append([match[1], params])
+        if not self:
+            warning("Invalid transform list: " + transforms_notation)
 #}}}
 class NumTuple(tuple): #{{{
     def __repr__(self):
