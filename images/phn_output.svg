@@ -1,5 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
-  <path fill="#738CFF" d="M0 0H160V160H0Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" id="p" width="160" height="160" viewBox="0 0 160 160">
+  <style>#p:target .scenery { display: none; }</style>
+  <path class="scenery" fill="#738CFF" d="M0 0H160V160H0Z"/>
   <!-- codes/example.svg#path3903 -->
   <path fill="#0000FF" transform="translate(17.9217 140) rotate(40.948) scale(4.36904) translate(-215.10156 -280.89659)"
     d="M 210.88281,280.89659
@@ -26,5 +27,5 @@
        C 224.91795,249.99817 223.35936,249.20911 221.54687,249.20909
        C 219.74999,249.20911 218.16015,250.04895 216.77734,251.72862
        C 215.39452,253.40833 214.70312,255.84973 214.70312,259.05284 z"/>
-  <path fill="#00FF00" d="M0 140H160V160H0Z"/>
+  <path class="scenery" fill="#00FF00" d="M0 140H160V160H0Z"/>
 </svg>

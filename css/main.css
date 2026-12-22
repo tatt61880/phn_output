@@ -85,20 +85,76 @@ img {
   height: auto;
 }
 
-.brand img {
-  flex: none;
-}
-
 .brand {
   display: flex;
   gap: 6px;
-  align-items: center;
   font:
     700 1.25rem/1.4 ui-monospace,
     Consolas,
     monospace;
+}
+
+.brand a {
+  display: flex;
+  align-items: center;
   color: var(--ink);
   text-decoration: none;
+}
+
+.logo {
+  flex: none;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+
+.logo img {
+  display: block;
+}
+
+.logo:enabled,
+.logo-motion {
+  cursor: pointer;
+}
+
+.logo-motion {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  user-select: none;
+  border: 0;
+}
+
+.logo-motion::backdrop {
+  background: transparent;
+}
+
+.logo-motion button {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0;
+  overflow: hidden;
+  cursor: inherit;
+  background: linear-gradient(#738cff 87.5%, #00ff00 87.5%);
+  border: 0;
+  border-radius: 0;
+  transform-origin: top left;
+}
+
+.logo-motion.from-pointer button {
+  outline: none;
+}
+
+.logo-motion img {
+  display: block;
+  width: 100%;
 }
 
 .site-nav {
