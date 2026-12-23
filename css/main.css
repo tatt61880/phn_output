@@ -101,7 +101,8 @@ img {
   text-decoration: none;
 }
 
-.logo {
+.logo,
+.balance {
   flex: none;
   padding: 0;
   background: transparent;
@@ -112,6 +113,7 @@ img {
   display: block;
 }
 
+.balance,
 .logo:enabled,
 .logo-motion {
   cursor: pointer;
@@ -152,6 +154,11 @@ img {
   outline: none;
 }
 
+.logo-motion.balance-motion button {
+  background: white;
+}
+
+.logo-motion canvas,
 .logo-motion img {
   display: block;
   width: 100%;
@@ -513,7 +520,9 @@ kbd {
   overflow-wrap: anywhere;
 }
 
+.balance,
 .profile-icon {
+  display: block;
   grid-row: span 2;
   height: auto;
 }
@@ -559,6 +568,7 @@ kbd {
 }
 
 @media (width <= 42em) {
+  .balance,
   .profile-icon {
     grid-row: auto;
   }
