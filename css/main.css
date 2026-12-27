@@ -578,7 +578,8 @@ kbd {
   }
 }
 
-.site-footer a {
+.site-footer a,
+a[rel~='external'] {
   display: inline-flex;
   gap: 0.2em;
   align-items: center;
@@ -586,12 +587,14 @@ kbd {
   overflow-wrap: anywhere;
 }
 
-.site-footer a::after {
+.site-footer a::after,
+a[rel~='external']::after {
   content: '↗';
 }
 
 @supports (mask: none) {
-  .site-footer a::after {
+  .site-footer a::after,
+  a[rel~='external']::after {
     flex: none;
     width: 1em;
     height: 1em;
