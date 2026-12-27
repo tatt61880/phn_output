@@ -1,6 +1,14 @@
 (function () {
   'use strict';
 
+  const header = document.querySelector('.site-header');
+  function updateHeader() {
+    header.classList.toggle('is-scrolled', window.scrollY > 0);
+  }
+  updateHeader();
+  window.addEventListener('scroll', updateHeader);
+  window.addEventListener('pageshow', updateHeader);
+
   const button = document.querySelector('.logo');
   const icon = button.querySelector('img');
   const dialog = document.createElement('dialog');

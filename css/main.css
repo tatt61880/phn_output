@@ -67,6 +67,16 @@ a:hover {
   background: #c0cbff;
 }
 
+.site-header.is-scrolled::after {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  pointer-events: none;
+  content: '';
+  border-top: 1px solid white;
+}
+
 .header-inner,
 .site-nav,
 .languages {
