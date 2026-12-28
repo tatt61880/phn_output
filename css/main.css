@@ -584,6 +584,12 @@ kbd {
   }
 }
 
+@media (width > 42em) {
+  .profile-icon {
+    width: 100px;
+  }
+}
+
 @media (width <= 42em) {
   .balance,
   .profile-icon {
