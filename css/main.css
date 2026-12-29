@@ -42,7 +42,8 @@ a:hover {
   scroll-margin-block-start: 1rem;
 }
 
-.container {
+.container,
+nav.breadcrumbs.container {
   width: min(72rem, calc(100% - 3rem));
   margin-inline: auto;
 }
@@ -207,7 +208,9 @@ img {
 }
 
 main {
-  padding-block: clamp(1.75rem, 4vw, 3.75rem);
+  --spacing: clamp(1.75rem, 4vw, 3.75rem);
+
+  padding-block: max(0px, var(--spacing) - 28px) var(--spacing);
 }
 
 h1,
@@ -725,7 +728,8 @@ a[rel~='external']::after {
 }
 
 @media (width <= 38rem) {
-  .container {
+  .container,
+  nav.breadcrumbs.container {
     width: calc(100% - 2rem);
   }
 
