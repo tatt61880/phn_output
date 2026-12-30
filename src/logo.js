@@ -2,15 +2,27 @@
   'use strict';
 
   const header = document.querySelector('.site-header');
+  const title = header.querySelector('.brand a:not(.logo)');
   function updateHeader() {
-    header.classList.toggle('is-scrolled', window.scrollY > 0);
+    const scrolled = window.scrollY > 0;
+    header.classList.toggle('is-scrolled', scrolled);
+    if (scrolled === title.hasAttribute('href')) return;
+    if (scrolled) title.setAttribute('href', '#top');
+    else title.removeAttribute('href');
   }
   updateHeader();
   window.addEventListener('scroll', updateHeader);
   window.addEventListener('pageshow', updateHeader);
 
-  const button = document.querySelector('.logo');
-  const icon = button.querySelector('img');
+  title.addEventListener('click', (event) => {
+    if (!title.hasAttribute('href') || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
+    window.scrollTo({ top: 0 });
+  });
+
+  const button = header.querySelector('button.logo');
+  const icon = button?.querySelector('img');
   const dialog = document.createElement('dialog');
   if (!dialog.showModal) return;
   dialog.className = 'logo-motion';
@@ -24,11 +36,13 @@
   letter.alt = '';
   letter.draggable = false;
   letter.style.transformOrigin = `${(17.9217 / 160) * 100}% 87.5%`;
-  letter.addEventListener('load', () => {
-    button.disabled = false;
-  });
-  letter.src = icon.src + '#p';
-  button.addEventListener('click', play);
+  if (button) {
+    letter.addEventListener('load', () => {
+      button.disabled = false;
+    });
+    letter.src = icon.src + '#p';
+    button.addEventListener('click', play);
+  }
 
   const portrait = document.querySelector('.profile-icon');
   const canvas = document.createElement('canvas');
