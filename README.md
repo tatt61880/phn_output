@@ -30,6 +30,7 @@ Python 3.12で動作を確認しています。テストが失敗すると終了
 
 - [codes/](codes/) で `python3.12 zip_this_project.py` を実行すると、変換本体の `__version__` と日時を使った名前でZIPが作られます。作例を更新した場合は、先に `example.phn` も作り直します。
 - 公開するZIPは [zip/](zip/) に置きます。日本語版の `index.html` と `changes.html`、英語版の `index_en.html` と `changes_en.html` のリンクと版数を更新します。図形の対応表は `specification.html` と `specification_en.html` にあります。
+- 公開版のヘッダーには、配信用のHTMLを生成した日付を日本時間で表示します。日付にマウスを合わせるかタップすると、時刻も確認できます。ローカル版は `LOCAL` と表示します。
 - ルートの `make` は必要に応じて `npm ci` を実行し、`npm run lint` でHTMLを検証してJavaScriptとCSSを自動修正・整形します。続いて `npm test` で公開用スクリプトを検査し、Pythonで変換テストを実行します。Pythonのコマンドは `make PYTHON=python3.12` のように指定できます。
 - `npm run lint:check` はファイルを書き換えずに検査します。GitHub Pagesでは、この検査とJavaScript・Pythonのテストに合格したコミットだけを公開します。
 
