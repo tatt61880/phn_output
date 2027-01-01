@@ -8,6 +8,7 @@
   --wash: #eff5fa;
 
   scroll-padding-block-start: 48px;
+  background-color: #edf4fb;
 }
 
 * {
@@ -15,7 +16,8 @@
 }
 
 body {
-  margin: 0;
+  max-width: 72rem;
+  margin: 0 auto;
   font-family: system-ui, 'Yu Gothic', Meiryo, sans-serif;
   line-height: 1.7;
   color: var(--ink);
@@ -42,13 +44,6 @@ a:hover {
   scroll-margin-block-start: 1rem;
 }
 
-.container,
-nav.breadcrumbs.container {
-  width: calc(100% - 3rem);
-  max-width: 72rem;
-  margin-inline: auto;
-}
-
 .skip-link {
   position: absolute;
   z-index: 3;
@@ -65,7 +60,7 @@ nav.breadcrumbs.container {
   position: sticky;
   top: 0;
   z-index: 2;
-  padding-block: 1px;
+  padding: 1px 10px 1px 1px;
   background: #c0cbff;
 }
 
@@ -258,6 +253,7 @@ main {
   --spacing: clamp(1.75rem, 4vw, 3.75rem);
 
   padding-block: max(0px, var(--spacing) - 28px) 12px;
+  margin-inline: 10px;
 }
 
 h1,
@@ -550,8 +546,7 @@ kbd {
   margin-top: 2rem;
 }
 
-.container.site-footer {
-  width: 100%;
+.site-footer {
   padding-bottom: 10px;
   border-top: 1px solid var(--line);
 }
@@ -705,10 +700,9 @@ a[rel~='external']::after {
   }
 
   .site-nav {
-    gap: 0.5rem;
-    justify-content: space-between;
     order: 1;
     width: 100%;
+    padding-inline-start: 9px;
     font-size: min(1rem, 4.3vw);
   }
 
@@ -780,11 +774,6 @@ a[rel~='external']::after {
 }
 
 @media (width <= 38rem) {
-  .container,
-  nav.breadcrumbs.container {
-    width: calc(100% - 2rem);
-  }
-
   .paths {
     grid-template-columns: 1fr;
     gap: 0.15rem;
@@ -800,6 +789,7 @@ a[rel~='external']::after {
     display: grid;
     grid-template-columns: 40px auto;
     gap: 0 6px;
+    line-height: 1.2;
   }
 
   .logo {
