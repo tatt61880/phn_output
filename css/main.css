@@ -396,6 +396,21 @@ h1 + p {
   color: var(--muted);
 }
 
+.share-button {
+  min-height: 44px;
+  padding: 0.4rem 1rem;
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration: none;
+  background: #ffffff;
+  border: 1px solid var(--muted);
+  border-radius: 0.35rem;
+}
+
+.share-button:hover {
+  background: var(--wash);
+}
+
 .jump-links {
   display: flex;
   flex-wrap: wrap;
@@ -551,13 +566,6 @@ kbd {
   border-top: 1px solid var(--line);
 }
 
-.site-footer > p {
-  display: inline-block;
-  margin-inline: 1rem;
-  font-size: 0.9rem;
-  color: var(--muted);
-}
-
 .author-heading {
   display: flex;
   align-items: center;
@@ -628,6 +636,7 @@ kbd {
 }
 
 @media (forced-colors: active) {
+  .share-button img,
   .profile-links img {
     forced-color-adjust: none;
     background-color: #ffffff;
