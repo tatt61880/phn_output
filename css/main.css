@@ -99,12 +99,13 @@ img {
     700 1.25rem/1.4 ui-monospace,
     Consolas,
     monospace;
+  color: #000055;
 }
 
 .brand a {
   display: flex;
   align-items: center;
-  color: var(--ink);
+  color: inherit;
   text-decoration: none;
 }
 
