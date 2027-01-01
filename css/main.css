@@ -44,7 +44,8 @@ a:hover {
 
 .container,
 nav.breadcrumbs.container {
-  width: min(72rem, calc(100% - 3rem));
+  width: calc(100% - 3rem);
+  max-width: 72rem;
   margin-inline: auto;
 }
 
@@ -256,7 +257,7 @@ img {
 main {
   --spacing: clamp(1.75rem, 4vw, 3.75rem);
 
-  padding-block: max(0px, var(--spacing) - 28px) var(--spacing);
+  padding-block: max(0px, var(--spacing) - 28px) 12px;
 }
 
 h1,
@@ -549,8 +550,9 @@ kbd {
   margin-top: 2rem;
 }
 
-.site-footer {
-  padding-block: 1.25rem;
+.container.site-footer {
+  width: 100%;
+  padding-bottom: 10px;
   border-top: 1px solid var(--line);
 }
 
